@@ -370,10 +370,11 @@ The disk list the window shows is already filtered by rules 1 and 2. Rules 1 thr
 
 The catalog lives at `devices.json` in the repo root for this version. A later Rediviva release may publish the same file. The app reads the copy next to the program, which the project copies to the output directory.
 
-Fields:
+The file has `version` (this version is `1`) and `models`. Each model has:
 
 - `id` — stable model id.
 - `displayName` — the list text in the Model step.
+- `pairWith` — the other model's `id` when software cannot tell the two apart, or `null`. The repair tab uses this for the buttons-wrong fix. RG35XX (2024) and RG35XX SP are `null`.
 - `warning` — the warning under that model, copied from this document.
 - `notes` — one short note for a person editing the file. Not shown in the wizard.
 - `verified` — `true` when the device-tree names were found in `config.xml` and `DEVICE-SUPPORT.md`.

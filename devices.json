@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "rg35xx-pro",
+      "displayName": "RG35XX Pro",
+      "pairWith": "rg35xx-h",
+      "verified": true,
+      "notes": "One panel. Tree sun50i-h700-anbernic-rg35xx-pro from config.xml. Model string Anbernic RG35XX Pro. Software cannot tell this apart from RG35XX H.",
+      "warning": "This model has one panel. Software cannot tell an RG35XX Pro from an RG35XX H. Use the name on the case.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg35xx-pro.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        }
+      ]
+    },
+    {
+      "id": "rg40xx-v",
+      "displayName": "RG40XX V",
+      "pairWith": "rg40xx-h",
+      "verified": true,
+      "notes": "Original and v2 panels. Trees sun50i-h700-anbernic-rg40xx-v and sun50i-h700-anbernic-rg40xx-v-v2-panel. Model string Anbernic RG40XX V. Software cannot tell this apart from RG40XX H.",
+      "warning": "This model has an original panel and a v2 panel. Software cannot tell an RG40XX V from an RG40XX H. Use the name on the case.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg40xx-v.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        },
+        {
+          "id": "v2",
+          "displayName": "v2 panel",
+          "dtb": "sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb",
+          "verified": true,
+          "warning": "Use this if you know this unit has the v2 panel."
+        }
+      ]
+    },
+    {
+      "id": "rg40xx-h",
+      "displayName": "RG40XX H",
+      "pairWith": "rg40xx-v",
+      "verified": true,
+      "notes": "Original and v2 panels. Trees sun50i-h700-anbernic-rg40xx-h and sun50i-h700-anbernic-rg40xx-h-v2-panel. The v2 panel is 4.0 inch 640x480. Model string Anbernic RG40XX H.",
+      "warning": "This model has an original panel and a v2 panel. Software cannot tell an RG40XX H from an RG40XX V. Use the name on the case. The v2 panel is a 4.0 inch 640×480 LCD.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg40xx-h.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        },
+        {
+          "id": "v2",
+          "displayName": "v2 panel",
+          "dtb": "sun50i-h700-anbernic-rg40xx-h-v2-panel.dtb",
+          "verified": true,
+          "warning": "Use this if you know this unit has the v2 panel."
+        }
+      ]
+    },
+    {
+      "id": "rg35xx-sp",
+      "displayName": "RG35XX SP",
+      "pairWith": null,
+      "verified": true,
+      "notes": "Original and v2 panels. Trees sun50i-h700-anbernic-rg35xx-sp (Linux 7.2 tree) and sun50i-h700-anbernic-rg35xx-sp-v2-panel. Not in an indistinguishable pair.",
+      "warning": "This model has an original panel and a v2 panel. Pick the panel on the next screen.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg35xx-sp.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        },
+        {
+          "id": "v2",
+          "displayName": "v2 panel",
+          "dtb": "sun50i-h700-anbernic-rg35xx-sp-v2-panel.dtb",
+          "verified": true,
+          "warning": "Use this if you know this unit has the v2 panel."
+        }
+      ]
+    },
+    {
+      "id": "rg28xx",
+      "displayName": "RG28XX",
+      "pairWith": "rg35xx-plus",
+      "verified": true,
+      "notes": "One panel, rotated 270 degrees. Tree sun50i-h700-anbernic-rg28xx. Model string Anbernic RG28XX. Software cannot tell this apart from RG35XX Plus.",
+      "warning": "This model has one panel. The picture is rotated. Software cannot tell an RG28XX from an RG35XX Plus. Use the name on the case.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg28xx.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        }
+      ]
+    },
+    {
+      "id": "rg35xx-2024",
+      "displayName": "RG35XX (2024)",
+      "pairWith": null,
+      "verified": true,
+      "notes": "Original and Rev6 panels. Trees sun50i-h700-anbernic-rg35xx-2024 (Linux 7.2 tree) and sun50i-h700-anbernic-rg35xx-2024-rev6-panel. Not in an indistinguishable pair.",
+      "warning": "This model has an original panel and a Rev6 panel. Pick the panel on the next screen.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg35xx-2024.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        },
+        {
+          "id": "rev6",
+          "displayName": "Rev6 panel",
+          "dtb": "sun50i-h700-anbernic-rg35xx-2024-rev6-panel.dtb",
+          "verified": true,
+          "warning": "Use this if you know this unit has the Rev6 panel."
+        }
+      ]
+    },
+    {
+      "id": "rg35xx-h",
+      "displayName": "RG35XX H",
+      "pairWith": "rg35xx-pro",
+      "verified": true,
+      "notes": "Original and Rev6 panels. Trees sun50i-h700-anbernic-rg35xx-h (Linux 7.2 tree) and sun50i-h700-anbernic-rg35xx-h-rev6-panel. Software cannot tell this apart from RG35XX Pro.",
+      "warning": "This model has an original panel and a Rev6 panel. Software cannot tell an RG35XX H from an RG35XX Pro. Use the name on the case.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg35xx-h.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        },
+        {
+          "id": "rev6",
+          "displayName": "Rev6 panel",
+          "dtb": "sun50i-h700-anbernic-rg35xx-h-rev6-panel.dtb",
+          "verified": true,
+          "warning": "Use this if you know this unit has the Rev6 panel."
+        }
+      ]
+    },
+    {
+      "id": "rg35xx-plus",
+      "displayName": "RG35XX Plus",
+      "pairWith": "rg28xx",
+      "verified": true,
+      "notes": "Original and Rev6 panels. Trees sun50i-h700-anbernic-rg35xx-plus (Linux 7.2 tree) and sun50i-h700-anbernic-rg35xx-plus-rev6-panel. Software cannot tell this apart from RG28XX.",
+      "warning": "This model has an original panel and a Rev6 panel. Software cannot tell an RG35XX Plus from an RG28XX. Use the name on the case.",
+      "panels": [
+        {
+          "id": "original",
+          "displayName": "Original",
+          "dtb": "sun50i-h700-anbernic-rg35xx-plus.dtb",
+          "verified": true,
+          "warning": "Start here if you are not sure."
+        },
+        {
+          "id": "rev6",
+          "displayName": "Rev6 panel",
+          "dtb": "sun50i-h700-anbernic-rg35xx-plus-rev6-panel.dtb",
+          "verified": true,
+          "warning": "Use this if you know this unit has the Rev6 panel."
+        }
+      ]
+    }
+  ]
+}
