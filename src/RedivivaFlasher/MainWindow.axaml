@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RedivivaFlasher.MainWindow"
+        Title="Rediviva Flasher"
+        Width="720"
+        Height="560"
+        MinWidth="640"
+        MinHeight="480">
+  <StackPanel Margin="32" Spacing="12">
+    <TextBlock Text="Rediviva Flasher" FontSize="28" FontWeight="SemiBold" />
+    <TextBlock Text="Version 0.1. Windows. For 640×480 H700 handhelds." />
+    <TextBlock Text="The wizard steps are added in a later change. This window is the shell that will hold them."
+               TextWrapping="Wrap" />
+  </StackPanel>
+</Window>
