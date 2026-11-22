@@ -351,6 +351,8 @@ When a new bootloader is shorter than the bytes it replaces, the writer zeros th
 
 The second partition is ext4, label `STORAGE`, and is not mounted or edited by this version.
 
+The FAT edits use LTRData.DiscUtils.Fat, which is the DiscUtils FAT code with long-file-name support. The device tree file names are longer than the 8.3 limit, so the original DiscUtils.Fat package cannot open them. The license of that library is MIT.
+
 ## Safety rules
 
 These are enforced in the core library, not only in the window. A caller that skips the window still cannot write a refused disk.
