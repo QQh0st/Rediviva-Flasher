@@ -44,6 +44,41 @@ public static class BootloaderRegion
 {
     private static int GapLength => ImageLayout.FatPartitionOffset - ImageLayout.BootloaderOffset;
 
+    /// <summary>
+    /// The bootloader at 8 KiB inside a .img.gz. Decompression stops at the FAT
+    /// partition, so a 2 GiB image is not read in full.
+    /// </summary>
+    public static byte[] ReadTrimmedFromGzip(Stream gzipSource)
+    {
+        using var gzip = new System.IO.Compression.GZipStream(
+            gzipSource,
+            System.IO.Compression.CompressionMode.Decompress,
+            leaveOpen: true);
+
+        // The gap is zero-filled in a real image. Padding a short read with
+        // zeros matches that, and the trim below drops the padding.
+        var prefix = new byte[ImageLayout.FatPartitionOffset];
+        int filled = 0;
+        while (filled < prefix.Length)
+        {
+            int read = gzip.Read(prefix, filled, prefix.Length - filled);
+            if (read == 0)
+            {
+                break;
+            }
+
+            filled += read;
+        }
+
+        if (filled <= ImageLayout.BootloaderOffset)
+        {
+            throw new InvalidDataException("This image has no bootloader at 8 KiB.");
+        }
+
+        using var memory = new MemoryStream(prefix, writable: false);
+        return ReadTrimmed(memory);
+    }
+
     /// <summary>Bytes from 8 KiB up to the FAT partition, with trailing 0x00 removed.</summary>
     public static byte[] ReadTrimmed(Stream disk)
     {

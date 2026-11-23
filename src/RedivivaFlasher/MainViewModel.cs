@@ -14,7 +14,7 @@ namespace RedivivaFlasher;
 /// The flash wizard. Screen text lives in <see cref="WizardText"/>, which follows docs/DESIGN.md.
 /// This class decides which step is on screen and calls the core library to write a card.
 /// </summary>
-public sealed class MainViewModel : Bindable, IDisposable
+public sealed partial class MainViewModel : Bindable, IDisposable
 {
     private readonly IDiskBackend _backend;
     private FlashStep _step = FlashStep.Model;
@@ -62,6 +62,9 @@ public sealed class MainViewModel : Bindable, IDisposable
         EraseCommand = new AsyncRelayCommand(EraseAsync, CanErase);
         ApplyCommand = new AsyncRelayCommand(ApplyAsync, CanApply);
         StartOverCommand = new RelayCommand(StartOver, () => IsDoneStep && !IsWriting);
+        RepairRefreshCommand = new RelayCommand(RefreshRepairDisks, () => !IsWriting);
+        RepairChooseImageCommand = new AsyncRelayCommand(ChooseRepairImageAsync, () => IsSymptomNoPower && !IsWriting);
+        RepairCommand = new AsyncRelayCommand(RepairAsync, CanRepair);
 
         LoadCatalog();
     }
@@ -85,6 +88,9 @@ public sealed class MainViewModel : Bindable, IDisposable
     public AsyncRelayCommand EraseCommand { get; }
     public AsyncRelayCommand ApplyCommand { get; }
     public RelayCommand StartOverCommand { get; }
+    public RelayCommand RepairRefreshCommand { get; }
+    public AsyncRelayCommand RepairChooseImageCommand { get; }
+    public AsyncRelayCommand RepairCommand { get; }
 
     public IReadOnlyList<DeviceModel> Models { get; private set; } = [];
 
@@ -145,6 +151,7 @@ public sealed class MainViewModel : Bindable, IDisposable
             OnChanged(nameof(ModelWarning));
             OnChanged(nameof(ShowOnePanel));
             Touch();
+            UpdateRepairOffer();
         }
     }
 
@@ -190,6 +197,7 @@ public sealed class MainViewModel : Bindable, IDisposable
         OnChanged(nameof(SelectedPanel));
         OnChanged(nameof(PanelWarning));
         Touch();
+        UpdateRepairOffer();
     }
 
     public string ModelWarning => _selectedModel?.Warning ?? "";
@@ -252,6 +260,10 @@ public sealed class MainViewModel : Bindable, IDisposable
             {
                 UpdateImageWarning();
                 Touch();
+                if (value.Length > 0)
+                {
+                    _ = RememberSeenAsync(value);
+                }
             }
         }
     }
@@ -417,6 +429,7 @@ public sealed class MainViewModel : Bindable, IDisposable
 
     public void Dispose()
     {
+        _closed = true;
         ReleaseSession();
     }
 
@@ -426,6 +439,7 @@ public sealed class MainViewModel : Bindable, IDisposable
         {
             string path = Path.Combine(AppContext.BaseDirectory, "devices.json");
             var catalog = DeviceCatalog.LoadFile(path);
+            _catalog = catalog;
             Models = catalog.Models;
             OnChanged(nameof(Models));
             CatalogError = "";

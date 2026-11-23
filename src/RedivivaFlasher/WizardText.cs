@@ -117,4 +117,41 @@ public static class WizardText
         "This card has no ROCKNIX boot partition. The image is not a Rediviva card. Apply did not change it.";
 
     public static string EraseLabel(string name, string size) => "Erase " + name + " (" + size + ")";
+
+    public const string RepairReadout = "What this card has now";
+    public const string SymptomNoPower = "No power light, or nothing at all";
+    public const string SymptomNoPowerBody =
+        "The memory type is probably wrong. This switches DDR3 and DDR4. The bootloader and the overlay line are changed together. The rest of the card, including dtb.img, is left as it is.";
+    public const string SymptomNoPowerPrompt =
+        "Choose the other image (.img.gz). The bootloader is read from that file. The file is not written to the card.";
+    public const string RepairChooseImage = "Choose image…";
+    public const string BootloaderFilter = "Bootloader (*.bin)";
+    public const string RepairDialogTitle = "Choose the other image";
+    public const string RepairAskKind =
+        "Does this image file contain the DDR3 bootloader or the DDR4 bootloader?";
+    public const string SymptomScreen = "The light is on, but the screen is black or garbled";
+    public const string SymptomScreenBody =
+        "The panel is probably wrong. This copies the other panel's device tree to dtb.img. The bootloader is not changed.";
+    public const string OnePanelRepair =
+        "This model has one panel. Switching panels will not fix it. Check the model, or flash the card again.";
+    public const string SymptomButtons = "The buttons are wrong";
+    public const string SymptomButtonsBody =
+        "The model is probably wrong. These pairs cannot be told apart in software: RG40XX H and RG40XX V, RG35XX Plus and RG28XX, RG35XX H and RG35XX Pro. This copies the other model's device tree to dtb.img. The bootloader is not changed.";
+    public const string Unpaired =
+        "This model is not in a pair the software confuses. Pick the model printed on the case.";
+    public const string RepairLargeCheck = "This disk is larger than 512 GB. I still want to change it.";
+    public const string RepairNotRediviva =
+        "This card has no ROCKNIX boot partition. Nothing was changed.";
+    public const string RepairMemoryDone = "The memory type was switched. Put the card back in the handheld.";
+    public const string RepairPanelDone =
+        "dtb.img was replaced. Put the card back in the handheld. If the picture is still wrong, the model may be wrong. Try the third symptom.";
+    public const string RepairModelDone = "dtb.img was replaced. Put the card back in the handheld.";
+
+    public static string SwitchMemory(string name, string size) => "Switch the memory on " + name + " (" + size + ")";
+
+    public static string CopyPanel(string panel, string name, string size) =>
+        "Copy the " + panel + " device tree onto " + name + " (" + size + ")";
+
+    public static string CopyModel(string model, string name, string size) =>
+        "Copy the " + model + " device tree onto " + name + " (" + size + ")";
 }

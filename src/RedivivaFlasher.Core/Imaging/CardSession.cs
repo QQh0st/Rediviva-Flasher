@@ -79,6 +79,13 @@ public sealed class CardSession : IDisposable
         CopyDtb(dtbFileName);
     }
 
+    /// <summary>True when extlinux/extlinux.conf is on the boot partition. Nothing is written.</summary>
+    public bool HasBootEntry()
+    {
+        ThrowIfDisposed();
+        return _fat.FileExists(ToFat(ImageLayout.ExtlinuxPath));
+    }
+
     public void WriteBootloader(ReadOnlySpan<byte> bootloader)
     {
         ThrowIfDisposed();

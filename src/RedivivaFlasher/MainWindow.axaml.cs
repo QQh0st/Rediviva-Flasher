@@ -15,7 +15,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         var wizard = new MainViewModel(DiskBackends.Create(), Elevation.Current());
-        wizard.PickImage = PickImageAsync;
+        wizard.PickImage = () => PickImageAsync(WizardText.ImageDialogTitle, ["*.img.gz"]);
+        wizard.PickRepairImage = () => PickImageAsync(WizardText.RepairDialogTitle, ["*.img.gz", "*.bin"]);
         DataContext = wizard;
     }
 
@@ -41,19 +42,22 @@ public partial class MainWindow : Window
         base.OnClosed(e);
     }
 
-    private async Task<string?> PickImageAsync()
+    private async Task<string?> PickImageAsync(string title, string[] patterns)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = WizardText.ImageDialogTitle,
+            Title = title,
             AllowMultiple = false,
-            FileTypeFilter =
-            [
-                new FilePickerFileType(WizardText.ImageFilter)
-                {
-                    Patterns = ["*.img.gz"]
-                }
-            ]
+            FileTypeFilter = patterns.Length == 1
+                ?
+                [
+                    new FilePickerFileType(WizardText.ImageFilter) { Patterns = patterns }
+                ]
+                :
+                [
+                    new FilePickerFileType(WizardText.ImageFilter) { Patterns = ["*.img.gz"] },
+                    new FilePickerFileType(WizardText.BootloaderFilter) { Patterns = ["*.bin"] }
+                ]
         });
 
         if (files.Count == 0)

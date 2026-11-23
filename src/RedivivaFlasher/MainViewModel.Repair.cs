@@ -1,0 +1,690 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 Dan Tappan
+
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
+using RedivivaFlasher.Core.Devices;
+using RedivivaFlasher.Core.Disk;
+using RedivivaFlasher.Core.Imaging;
+
+namespace RedivivaFlasher;
+
+/// <summary>
+/// The "It didn't boot" tab. It changes the bootloader, the overlay line, or
+/// dtb.img. It does not write the image again.
+/// </summary>
+internal enum RepairSymptom
+{
+    None,
+    NoPower,
+    BadScreen,
+    WrongButtons
+}
+
+public sealed partial class MainViewModel
+{
+    private readonly List<BootloaderReference> _seenBootloaders = [];
+    private DeviceCatalog? _catalog;
+    private bool _closed;
+    private RepairSymptom _symptom = RepairSymptom.None;
+    private int _readGeneration;
+    private string _repairImagePath = "";
+    private bool _repairNeedsKind;
+    private byte[]? _repairBootloader;
+    private MemoryKind? _repairMemory;
+    private string? _repairDtb;
+    private string _repairButton = "";
+    private string _repairExplanation = "";
+    private string _repairStatus = "";
+    private string _readoutBootloader = "";
+    private string _readoutOverlay = "";
+    private string _readoutDtb = "";
+    private string _repairDiskMessage = "";
+    private string _repairTypedName = "";
+    private bool _repairLargeConfirmed;
+    private DiskChoice? _repairDisk;
+
+    public ObservableCollection<DiskChoice> RepairDisks { get; } = [];
+
+    public ObservableCollection<DeviceModel> RepairTargets { get; } = [];
+
+    public bool IsSymptomNoPower
+    {
+        get => _symptom == RepairSymptom.NoPower;
+        set
+        {
+            if (value)
+            {
+                ChooseSymptom(RepairSymptom.NoPower);
+            }
+        }
+    }
+
+    public bool IsSymptomScreen
+    {
+        get => _symptom == RepairSymptom.BadScreen;
+        set
+        {
+            if (value)
+            {
+                ChooseSymptom(RepairSymptom.BadScreen);
+            }
+        }
+    }
+
+    public bool IsSymptomButtons
+    {
+        get => _symptom == RepairSymptom.WrongButtons;
+        set
+        {
+            if (value)
+            {
+                ChooseSymptom(RepairSymptom.WrongButtons);
+            }
+        }
+    }
+
+    public string RepairExplanation
+    {
+        get => _repairExplanation;
+        private set => SetField(ref _repairExplanation, value);
+    }
+
+    public bool ShowRepairImage => _symptom == RepairSymptom.NoPower;
+
+    public bool ShowRepairAsk => _symptom == RepairSymptom.NoPower && _repairNeedsKind;
+
+    public bool ShowOnePanelRepair =>
+        _symptom == RepairSymptom.BadScreen && _selectedModel is not null && _selectedModel.Panels.Count < 2;
+
+    public bool ShowRepairTargets => _symptom == RepairSymptom.WrongButtons;
+
+    public bool ShowUnpaired =>
+        _symptom == RepairSymptom.WrongButtons && _selectedModel is not null && string.IsNullOrEmpty(_selectedModel.PairWith);
+
+    public bool ShowRepairConfirm => _repairDisk is not null;
+
+    public bool ShowRepairButton => ShowRepairConfirm && _symptom != RepairSymptom.None && !ShowOnePanelRepair;
+
+    public string RepairImagePath
+    {
+        get => _repairImagePath;
+        private set => SetField(ref _repairImagePath, value);
+    }
+
+    public bool RepairImageIsDdr3
+    {
+        get => _repairMemory == MemoryKind.Ddr3 && !_repairNeedsKind;
+        set
+        {
+            if (value)
+            {
+                NameRepairImage(MemoryKind.Ddr3);
+            }
+        }
+    }
+
+    public bool RepairImageIsDdr4
+    {
+        get => _repairMemory == MemoryKind.Ddr4 && !_repairNeedsKind;
+        set
+        {
+            if (value)
+            {
+                NameRepairImage(MemoryKind.Ddr4);
+            }
+        }
+    }
+
+    public DeviceModel? RepairSelectedTarget
+    {
+        get => _repairTarget;
+        set
+        {
+            // Rebuilding the list clears the selection. Ignore that, or the
+            // choice the user just made disappears.
+            if (_updatingRepair && value is null)
+            {
+                return;
+            }
+
+            if (ReferenceEquals(_repairTarget, value))
+            {
+                return;
+            }
+
+            _repairTarget = value;
+            OnChanged();
+            UpdateRepairOffer();
+        }
+    }
+
+    private DeviceModel? _repairTarget;
+    private bool _updatingRepair;
+
+    public string ReadoutBootloader
+    {
+        get => _readoutBootloader;
+        private set => SetField(ref _readoutBootloader, value);
+    }
+
+    public string ReadoutOverlay
+    {
+        get => _readoutOverlay;
+        private set => SetField(ref _readoutOverlay, value);
+    }
+
+    public string ReadoutDtb
+    {
+        get => _readoutDtb;
+        private set => SetField(ref _readoutDtb, value);
+    }
+
+    public bool HasReadout => ReadoutBootloader.Length > 0;
+
+    public string RepairDiskMessage
+    {
+        get => _repairDiskMessage;
+        private set
+        {
+            if (SetField(ref _repairDiskMessage, value))
+            {
+                OnChanged(nameof(HasRepairDiskMessage));
+            }
+        }
+    }
+
+    public bool HasRepairDiskMessage => RepairDiskMessage.Length > 0;
+
+    public DiskChoice? RepairSelectedDisk
+    {
+        get => _repairDisk;
+        set
+        {
+            if (ReferenceEquals(_repairDisk, value))
+            {
+                return;
+            }
+
+            _repairDisk = value;
+            _repairTypedName = "";
+            _repairLargeConfirmed = false;
+            OnChanged();
+            OnChanged(nameof(RepairTypedName));
+            OnChanged(nameof(RepairLargeConfirmed));
+            OnChanged(nameof(ShowRepairLarge));
+            OnChanged(nameof(RepairConfirmName));
+            OnChanged(nameof(RepairConfirmSize));
+            OnChanged(nameof(RepairConfirmPath));
+            UpdateRepairOffer();
+            _ = ReadRepairCardAsync();
+        }
+    }
+
+    public string RepairConfirmName => _repairDisk?.Disk.Name ?? "";
+
+    public string RepairConfirmSize => _repairDisk?.Disk.SizeText ?? "";
+
+    public string RepairConfirmPath => _repairDisk?.Disk.Id ?? "";
+
+    public string RepairTypedName
+    {
+        get => _repairTypedName;
+        set
+        {
+            if (SetField(ref _repairTypedName, value))
+            {
+                RepairCommand.RaiseCanExecute();
+            }
+        }
+    }
+
+    public bool ShowRepairLarge => _repairDisk?.Disk.NeedsLargeDiskConfirmation == true;
+
+    public bool RepairLargeConfirmed
+    {
+        get => _repairLargeConfirmed;
+        set
+        {
+            if (SetField(ref _repairLargeConfirmed, value))
+            {
+                RepairCommand.RaiseCanExecute();
+            }
+        }
+    }
+
+    public string RepairButton
+    {
+        get => _repairButton;
+        private set => SetField(ref _repairButton, value);
+    }
+
+    public string RepairStatus
+    {
+        get => _repairStatus;
+        private set => SetField(ref _repairStatus, value);
+    }
+
+    private void ChooseSymptom(RepairSymptom symptom)
+    {
+        _symptom = symptom;
+        OnChanged(nameof(IsSymptomNoPower));
+        OnChanged(nameof(IsSymptomScreen));
+        OnChanged(nameof(IsSymptomButtons));
+        RepairExplanation = symptom switch
+        {
+            RepairSymptom.NoPower => WizardText.SymptomNoPowerBody,
+            RepairSymptom.BadScreen => WizardText.SymptomScreenBody,
+            RepairSymptom.WrongButtons => WizardText.SymptomButtonsBody,
+            _ => ""
+        };
+        UpdateRepairOffer();
+    }
+
+    private void UpdateRepairOffer()
+    {
+        if (_updatingRepair)
+        {
+            return;
+        }
+
+        _updatingRepair = true;
+        _repairDtb = null;
+        RepairButton = "";
+        RepairTargets.Clear();
+        string name = _repairDisk?.Disk.Name ?? "";
+        string size = _repairDisk?.Disk.SizeText ?? "";
+
+        if (_symptom == RepairSymptom.NoPower)
+        {
+            RepairButton = WizardText.SwitchMemory(name, size);
+        }
+        else if (_symptom == RepairSymptom.BadScreen && _selectedModel is not null)
+        {
+            string panelId = _selectedPanel?.Id ?? "original";
+            var other = RepairChoice.OtherPanel(_selectedModel, panelId);
+            if (other is not null)
+            {
+                _repairDtb = other.Dtb;
+                RepairButton = WizardText.CopyPanel(other.DisplayName, name, size);
+            }
+        }
+        else if (_symptom == RepairSymptom.WrongButtons && _selectedModel is not null && _catalog is not null)
+        {
+            var partner = _catalog.Partner(_selectedModel);
+            if (partner is not null)
+            {
+                RepairTargets.Add(partner);
+                _repairTarget = partner;
+                OnChanged(nameof(RepairSelectedTarget));
+                var panel = RepairChoice.MatchFamily(partner, _selectedPanel?.Id ?? "original");
+                _repairDtb = panel.Dtb;
+                RepairButton = WizardText.CopyModel(partner.DisplayName, name, size);
+            }
+            else
+            {
+                foreach (var model in Models)
+                {
+                    if (!ReferenceEquals(model, _selectedModel))
+                    {
+                        RepairTargets.Add(model);
+                    }
+                }
+
+                if (_repairTarget is not null && !ReferenceEquals(_repairTarget, _selectedModel))
+                {
+                    var panel = RepairChoice.MatchFamily(_repairTarget, _selectedPanel?.Id ?? "original");
+                    _repairDtb = panel.Dtb;
+                    RepairButton = WizardText.CopyModel(_repairTarget.DisplayName, name, size);
+                }
+                else
+                {
+                    _repairTarget = null;
+                    OnChanged(nameof(RepairSelectedTarget));
+                }
+            }
+        }
+
+        OnChanged(nameof(ShowRepairImage));
+        OnChanged(nameof(ShowRepairAsk));
+        OnChanged(nameof(ShowOnePanelRepair));
+        OnChanged(nameof(ShowRepairTargets));
+        OnChanged(nameof(ShowUnpaired));
+        OnChanged(nameof(ShowRepairConfirm));
+        OnChanged(nameof(ShowRepairButton));
+        var keep = _repairTarget;
+        _updatingRepair = false;
+        if (keep is not null)
+        {
+            // Push the selection again after the list has thrown it away.
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!ReferenceEquals(_repairTarget, keep) || !RepairTargets.Contains(keep))
+                {
+                    return;
+                }
+
+                _repairTarget = null;
+                OnChanged(nameof(RepairSelectedTarget));
+                _repairTarget = keep;
+                OnChanged(nameof(RepairSelectedTarget));
+            });
+        }
+
+        RepairChooseImageCommand.RaiseCanExecute();
+        RepairCommand.RaiseCanExecute();
+    }
+
+    private async Task ChooseRepairImageAsync()
+    {
+        if (PickRepairImage is null)
+        {
+            return;
+        }
+
+        string? path = await PickRepairImage().ConfigureAwait(true);
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        try
+        {
+            var bytes = await Task.Run(() => ImageBootloader.Read(path)).ConfigureAwait(true);
+            _repairBootloader = bytes;
+            RepairImagePath = path;
+            var kind = ImageBootloader.KindFromFileName(path);
+            if (kind is null)
+            {
+                _repairNeedsKind = true;
+                _repairMemory = null;
+            }
+            else
+            {
+                NameRepairImage(kind.Value);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            RepairStatus = ex.Message;
+            return;
+        }
+
+        OnChanged(nameof(ShowRepairAsk));
+        OnChanged(nameof(RepairImageIsDdr3));
+        OnChanged(nameof(RepairImageIsDdr4));
+        RepairCommand.RaiseCanExecute();
+    }
+
+    private void NameRepairImage(MemoryKind kind)
+    {
+        if (_repairBootloader is null)
+        {
+            return;
+        }
+
+        _repairMemory = kind;
+        _repairNeedsKind = false;
+        AddSeen(ImageBootloader.KindName(kind), _repairBootloader);
+        OnChanged(nameof(RepairImageIsDdr3));
+        OnChanged(nameof(RepairImageIsDdr4));
+        OnChanged(nameof(ShowRepairAsk));
+        RepairCommand.RaiseCanExecute();
+        _ = ReadRepairCardAsync();
+    }
+
+    private async Task RememberSeenAsync(string path)
+    {
+        try
+        {
+            var kind = ImageBootloader.KindFromFileName(path);
+            if (kind is null)
+            {
+                return;
+            }
+
+            var bytes = await Task.Run(() => ImageBootloader.Read(path)).ConfigureAwait(true);
+            if (_closed)
+            {
+                return;
+            }
+
+            AddSeen(ImageBootloader.KindName(kind.Value), bytes);
+            if (_repairDisk is not null)
+            {
+                await ReadRepairCardAsync().ConfigureAwait(true);
+            }
+        }
+        catch (Exception)
+        {
+            // A file that is not an image yet is reported when the user flashes it.
+        }
+    }
+
+    private void AddSeen(string name, byte[] bytes)
+    {
+        _seenBootloaders.RemoveAll(item => item.Name == name);
+        _seenBootloaders.Add(new BootloaderReference(name, bytes));
+    }
+
+    private void RefreshRepairDisks()
+    {
+        var previous = _repairDisk;
+        RepairDisks.Clear();
+        _repairDisk = null;
+        OnChanged(nameof(RepairSelectedDisk));
+        try
+        {
+            foreach (var disk in _backend.ListDisks())
+            {
+                RepairDisks.Add(new DiskChoice(disk));
+            }
+
+            if (previous is not null)
+            {
+                foreach (var row in RepairDisks)
+                {
+                    if (string.Equals(row.Disk.Id, previous.Disk.Id, StringComparison.Ordinal))
+                    {
+                        RepairSelectedDisk = row;
+                        break;
+                    }
+                }
+            }
+
+            RepairDiskMessage = RepairDisks.Count == 0 ? WizardText.NoDisks : "";
+            if (_repairDisk is null)
+            {
+                ClearReadout();
+            }
+        }
+        catch (Exception ex)
+        {
+            RepairDiskMessage = ex.Message;
+        }
+
+        UpdateRepairOffer();
+    }
+
+    private async Task ReadRepairCardAsync()
+    {
+        var disk = _repairDisk?.Disk;
+        int generation = ++_readGeneration;
+        if (disk is null)
+        {
+            ClearReadout();
+            return;
+        }
+
+        var references = _seenBootloaders.ToArray();
+
+        try
+        {
+            var state = await Task.Run(() =>
+            {
+                using var session = _backend.OpenForRead(disk);
+                using var card = CardSession.Open(session.Stream);
+                return card.Inspect(references);
+            }).ConfigureAwait(true);
+
+            if (_closed || generation != _readGeneration)
+            {
+                return;
+            }
+
+            ReadoutBootloader = CardReadout.Bootloader(state);
+            ReadoutOverlay = CardReadout.Overlay(state);
+            ReadoutDtb = CardReadout.Dtb(state);
+            OnChanged(nameof(HasReadout));
+        }
+        catch (CardException)
+        {
+            if (_closed || generation != _readGeneration)
+            {
+                return;
+            }
+
+            ReadoutBootloader = WizardText.RepairNotRediviva;
+            ReadoutOverlay = "";
+            ReadoutDtb = "";
+            OnChanged(nameof(HasReadout));
+        }
+        catch (Exception ex)
+        {
+            if (_closed || generation != _readGeneration)
+            {
+                return;
+            }
+
+            ReadoutBootloader = ex.Message;
+            ReadoutOverlay = "";
+            ReadoutDtb = "";
+            OnChanged(nameof(HasReadout));
+        }
+    }
+
+    private void ClearReadout()
+    {
+        ReadoutBootloader = "";
+        ReadoutOverlay = "";
+        ReadoutDtb = "";
+        OnChanged(nameof(HasReadout));
+    }
+
+    private bool CanRepair()
+    {
+        if (IsWriting || !WritesAllowed || _repairDisk is null || _symptom == RepairSymptom.None)
+        {
+            return false;
+        }
+
+        if (!RepairNameMatches(_repairDisk.Disk))
+        {
+            return false;
+        }
+
+        if (_repairDisk.Disk.NeedsLargeDiskConfirmation && !_repairLargeConfirmed)
+        {
+            return false;
+        }
+
+        return _symptom switch
+        {
+            RepairSymptom.NoPower => _repairBootloader is not null && _repairMemory is not null && !_repairNeedsKind,
+            RepairSymptom.BadScreen => _repairDtb is not null && !ShowOnePanelRepair,
+            RepairSymptom.WrongButtons => _repairDtb is not null,
+            _ => false
+        };
+    }
+
+    private bool RepairNameMatches(DiskInfo disk)
+    {
+        string name = disk.Name.Trim();
+        return name.Length > 0 && string.Equals(_repairTypedName.Trim(), name, StringComparison.Ordinal);
+    }
+
+    private async Task RepairAsync()
+    {
+        if (!CanRepair() || _repairDisk is null || _repairMemory is null && _symptom == RepairSymptom.NoPower)
+        {
+            return;
+        }
+
+        var disk = _repairDisk.Disk;
+        var authorization = new WriteAuthorization
+        {
+            DiskId = disk.Id,
+            TypedName = _repairTypedName,
+            LargeDiskConfirmed = _repairLargeConfirmed
+        };
+        var symptom = _symptom;
+        byte[]? bootloader = _repairBootloader;
+        var memory = _repairMemory ?? MemoryKind.Ddr4;
+        var dtb = _repairDtb;
+        IsWriting = true;
+        RepairStatus = "";
+
+        try
+        {
+            await Task.Run(() =>
+            {
+                using var session = _backend.OpenForWrite(disk, authorization);
+                using var card = CardSession.Open(session.Stream);
+                if (symptom == RepairSymptom.NoPower)
+                {
+                    if (bootloader is null)
+                    {
+                        throw new InvalidOperationException("Choose the other image first.");
+                    }
+
+                    if (!card.HasBootEntry())
+                    {
+                        throw new CardException(
+                            CardProblem.BootEntryMissing,
+                            "The boot partition has no extlinux/extlinux.conf.");
+                    }
+
+                    card.WriteBootloader(bootloader);
+                    card.SetOverlay(memory == MemoryKind.Ddr3);
+                    return;
+                }
+
+                if (dtb is null)
+                {
+                    throw new InvalidOperationException("Choose the model or panel first.");
+                }
+
+                card.CopyDtb(dtb);
+            }).ConfigureAwait(true);
+
+            RepairStatus = symptom switch
+            {
+                RepairSymptom.NoPower => WizardText.RepairMemoryDone,
+                RepairSymptom.BadScreen => WizardText.RepairPanelDone,
+                _ => WizardText.RepairModelDone
+            };
+        }
+        catch (CardException ex)
+        {
+            RepairStatus = ex.Problem == CardProblem.NotARedivivaCard
+                ? WizardText.RepairNotRediviva
+                : ex.Problem == CardProblem.DeviceTreeMissing && dtb is not null
+                    ? WizardText.MissingTree(dtb)
+                    : ex.Message;
+        }
+        catch (Exception ex)
+        {
+            RepairStatus = ex.Message;
+        }
+        finally
+        {
+            IsWriting = false;
+        }
+
+        await ReadRepairCardAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>The window sets this to the file dialog for the other image.</summary>
+    public Func<Task<string?>>? PickRepairImage { get; set; }
+}

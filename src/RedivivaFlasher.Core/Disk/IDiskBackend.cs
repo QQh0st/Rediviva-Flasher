@@ -26,6 +26,12 @@ public interface IDiskBackend
     IReadOnlyList<DiskInfo> ListDisks();
 
     /// <summary>
+    /// Opens a removable disk for reading. Does not lock volumes and does not
+    /// require the typed confirmation, because nothing is written.
+    /// </summary>
+    IDiskWriteSession OpenForRead(DiskInfo disk);
+
+    /// <summary>
     /// Checks <see cref="DiskSafety"/>, locks and dismounts volumes, then opens the raw device.
     /// Nothing is written if the lock fails.
     /// </summary>

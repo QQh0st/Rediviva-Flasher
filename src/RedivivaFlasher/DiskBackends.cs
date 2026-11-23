@@ -33,6 +33,12 @@ public sealed class UnsupportedDiskBackend : IDiskBackend
         return [];
     }
 
+    public IDiskWriteSession OpenForRead(DiskInfo disk)
+    {
+        throw new PlatformNotSupportedException(
+            "Raw disk access is implemented for Windows. This build cannot read a card.");
+    }
+
     public IDiskWriteSession OpenForWrite(DiskInfo disk, WriteAuthorization authorization)
     {
         throw new PlatformNotSupportedException(

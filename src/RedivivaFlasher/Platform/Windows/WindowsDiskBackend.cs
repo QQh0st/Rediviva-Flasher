@@ -52,24 +52,34 @@ public sealed class WindowsDiskBackend : IDiskBackend
         return found;
     }
 
+    public IDiskWriteSession OpenForRead(DiskInfo disk)
+    {
+        var current = FindListed(disk.Id);
+        var decision = DiskSafety.CheckList(current);
+        if (!decision.Allowed)
+        {
+            throw new DiskSafetyException(decision.Reason ?? "This disk is not removable.");
+        }
+
+        var diskHandle = OpenPhysical(current.Id, write: false);
+        try
+        {
+            int sectorSize = ReadSectorSize(diskHandle);
+            long length = ReadLength(diskHandle, current.SizeBytes);
+            var stream = new RawDiskStream(diskHandle, sectorSize, length);
+            return new WindowsDiskSession(stream, [], diskHandle, refreshPartitionTable: false);
+        }
+        catch
+        {
+            diskHandle.Dispose();
+            throw;
+        }
+    }
+
     public IDiskWriteSession OpenForWrite(DiskInfo disk, WriteAuthorization authorization)
     {
         // Check again against a fresh listing so a stale row cannot name a different disk.
-        DiskInfo? current = null;
-        foreach (var candidate in ListDisks())
-        {
-            if (string.Equals(candidate.Id, disk.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                current = candidate;
-                break;
-            }
-        }
-
-        if (current is null)
-        {
-            throw new DiskSafetyException("This disk is not removable.");
-        }
-
+        var current = FindListed(disk.Id);
         DiskSafety.EnsureCanWrite(current, authorization);
 
         var volumes = new List<SafeFileHandle>();
@@ -80,13 +90,13 @@ public sealed class WindowsDiskBackend : IDiskBackend
                 volumes.Add(LockAndDismount(path));
             }
 
-            var diskHandle = OpenPhysical(current.Id);
+            var diskHandle = OpenPhysical(current.Id, write: true);
             try
             {
                 int sectorSize = ReadSectorSize(diskHandle);
                 long length = ReadLength(diskHandle, current.SizeBytes);
                 var stream = new RawDiskStream(diskHandle, sectorSize, length);
-                return new WindowsDiskSession(stream, volumes, diskHandle);
+                return new WindowsDiskSession(stream, volumes, diskHandle, refreshPartitionTable: true);
             }
             catch
             {
@@ -251,15 +261,34 @@ public sealed class WindowsDiskBackend : IDiskBackend
         }
     }
 
-    private static SafeFileHandle OpenPhysical(string physicalId)
+    private DiskInfo FindListed(string id)
     {
+        foreach (var candidate in ListDisks())
+        {
+            if (string.Equals(candidate.Id, id, StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DiskSafetyException("This disk is not removable.");
+    }
+
+    private static SafeFileHandle OpenPhysical(string physicalId, bool write)
+    {
+        uint access = write
+            ? NativeMethods.GenericRead | NativeMethods.GenericWrite
+            : NativeMethods.GenericRead;
+        uint flags = write
+            ? NativeMethods.FileFlagNoBuffering | NativeMethods.FileFlagWriteThrough
+            : NativeMethods.FileFlagNoBuffering;
         var handle = NativeMethods.CreateFile(
             physicalId,
-            NativeMethods.GenericRead | NativeMethods.GenericWrite,
+            access,
             NativeMethods.FileShareRead | NativeMethods.FileShareWrite,
             IntPtr.Zero,
             3,
-            NativeMethods.FileFlagNoBuffering | NativeMethods.FileFlagWriteThrough,
+            flags,
             IntPtr.Zero);
 
         if (handle.IsInvalid)
@@ -346,11 +375,18 @@ public sealed class WindowsDiskBackend : IDiskBackend
         private readonly SafeFileHandle _physical;
         private bool _disposed;
 
-        public WindowsDiskSession(RawDiskStream stream, List<SafeFileHandle> volumes, SafeFileHandle physical)
+        private readonly bool _refreshPartitionTable;
+
+        public WindowsDiskSession(
+            RawDiskStream stream,
+            List<SafeFileHandle> volumes,
+            SafeFileHandle physical,
+            bool refreshPartitionTable)
         {
             Stream = stream;
             _volumes = volumes;
             _physical = physical;
+            _refreshPartitionTable = refreshPartitionTable;
         }
 
         public Stream Stream { get; }
@@ -373,7 +409,7 @@ public sealed class WindowsDiskBackend : IDiskBackend
 
             // Update the partition table while the disk handle is still open,
             // then close it. The stream does not own the handle.
-            Release(_volumes, updateProperties: true, _physical);
+            Release(_volumes, updateProperties: _refreshPartitionTable, _physical);
             Stream.Dispose();
             _physical.Dispose();
             _disposed = true;
