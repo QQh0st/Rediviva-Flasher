@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 Dan Tappan
+//
+// Adapted from the approach in ROCKNIX ImageBurner (GPL-2.0):
+// https://github.com/ROCKNIX/ImageBurner
+// Services/NativeMethods.cs opens the physical drive with no write cache.
+// This stream adds the sector alignment that flag requires, so the rest of
+// the program can write a bootloader at 8 KiB without knowing the sector size.
+
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+namespace RedivivaFlasher.Platform.Windows;
+
+/// <summary>
+/// A stream over a physical disk opened with FILE_FLAG_NO_BUFFERING.
+/// Reads and writes are rounded out to whole sectors. The extra bytes are
+/// read, modified, and written back, so a short bootloader does not tear a sector.
+/// </summary>
+internal sealed class RawDiskStream : Stream
+{
+    private readonly SafeFileHandle _handle;
+    private readonly int _sectorSize;
+    private long _position;
+
+    public RawDiskStream(SafeFileHandle handle, int sectorSize, long length)
+    {
+        if (sectorSize <= 0 || (sectorSize & (sectorSize - 1)) != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(sectorSize), "The sector size is not a power of two.");
+        }
+
+        _handle = handle;
+        _sectorSize = sectorSize;
+        Length = length;
+    }
+
+    public override bool CanRead => true;
+
+    public override bool CanSeek => true;
+
+    public override bool CanWrite => true;
+
+    public override long Length { get; }
+
+    public override long Position
+    {
+        get => _position;
+        set
+        {
+            if (value < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value));
+            }
+
+            _position = value;
+        }
+    }
+
+    public override void Flush()
+    {
+        if (!NativeMethods.FlushFileBuffers(_handle))
+        {
+            throw Win32("Could not flush the disk.");
+        }
+    }
+
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        return Read(buffer.AsSpan(offset, count));
+    }
+
+    public override int Read(Span<byte> buffer)
+    {
+        if (_position >= Length)
+        {
+            return 0;
+        }
+
+        int count = (int)Math.Min(buffer.Length, Length - _position);
+        if (count == 0)
+        {
+            return 0;
+        }
+
+        ReadSectors(_position, buffer[..count]);
+        _position += count;
+        return count;
+    }
+
+    public override void Write(byte[] buffer, int offset, int count)
+    {
+        Write(buffer.AsSpan(offset, count));
+    }
+
+    public override void Write(ReadOnlySpan<byte> buffer)
+    {
+        if (buffer.Length == 0)
+        {
+            return;
+        }
+
+        if (_position > Length || buffer.Length > Length - _position)
+        {
+            throw new IOException("The write would run past the end of the disk.");
+        }
+
+        WriteSectors(_position, buffer);
+        _position += buffer.Length;
+    }
+
+    public override long Seek(long offset, SeekOrigin origin)
+    {
+        long next = origin switch
+        {
+            SeekOrigin.Begin => offset,
+            SeekOrigin.Current => _position + offset,
+            SeekOrigin.End => Length + offset,
+            _ => throw new ArgumentOutOfRangeException(nameof(origin))
+        };
+
+        Position = next;
+        return _position;
+    }
+
+    public override void SetLength(long value)
+    {
+        throw new NotSupportedException("The disk size cannot be changed.");
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        // The session owns the handle. It unlocks volumes and asks Windows
+        // to re-read the partition table before it closes the handle.
+        base.Dispose(disposing);
+    }
+
+    private void ReadSectors(long offset, Span<byte> destination)
+    {
+        // Copy into an array first. A lambda cannot capture a Span.
+        var copy = new byte[destination.Length];
+        WithCoveringSectors(offset, copy.Length, (aligned, lead) =>
+        {
+            Marshal.Copy(aligned + lead, copy, 0, copy.Length);
+        });
+        copy.CopyTo(destination);
+    }
+
+    private void WriteSectors(long offset, ReadOnlySpan<byte> source)
+    {
+        var copy = source.ToArray();
+        WithCoveringSectors(offset, copy.Length, (aligned, lead) =>
+        {
+            Marshal.Copy(copy, 0, aligned + lead, copy.Length);
+            MoveTo(offset / _sectorSize * _sectorSize);
+            WriteExact(aligned, CoveredBytes(lead, copy.Length));
+        });
+    }
+
+    /// <summary>
+    /// Reads the whole sectors that cover a range, then runs <paramref name="use"/>.
+    /// The native buffer is aligned because FILE_FLAG_NO_BUFFERING rejects an ordinary array.
+    /// </summary>
+    private void WithCoveringSectors(long offset, int count, Action<IntPtr, int> use)
+    {
+        long start = offset / _sectorSize * _sectorSize;
+        int lead = (int)(offset - start);
+        int bytes = CoveredBytes(lead, count);
+        if (start > Length || bytes > Length - start)
+        {
+            throw new IOException("The disk ended in the middle of a sector.");
+        }
+
+        // Extra room so the aligned pointer can start inside this array.
+        var pinned = new byte[bytes + _sectorSize];
+        var pin = GCHandle.Alloc(pinned, GCHandleType.Pinned);
+        try
+        {
+            long address = pin.AddrOfPinnedObject().ToInt64();
+            int delta = (int)((_sectorSize - (address % _sectorSize)) % _sectorSize);
+            IntPtr aligned = pin.AddrOfPinnedObject() + delta;
+
+            MoveTo(start);
+            ReadExact(aligned, bytes);
+            use(aligned, lead);
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
+
+    private int CoveredBytes(int lead, int count)
+    {
+        int covered = lead + count;
+        return ((covered + _sectorSize - 1) / _sectorSize) * _sectorSize;
+    }
+
+    private void MoveTo(long offset)
+    {
+        if (!NativeMethods.SetFilePointerEx(_handle, offset, IntPtr.Zero, NativeMethods.FileBegin))
+        {
+            throw Win32("Could not move to a position on the disk.");
+        }
+    }
+
+    private void ReadExact(IntPtr buffer, int count)
+    {
+        int done = 0;
+        while (done < count)
+        {
+            if (!NativeMethods.ReadFile(_handle, buffer + done, count - done, out int read, IntPtr.Zero) || read == 0)
+            {
+                throw Win32("Could not read the disk.");
+            }
+
+            done += read;
+        }
+    }
+
+    private void WriteExact(IntPtr buffer, int count)
+    {
+        int done = 0;
+        while (done < count)
+        {
+            if (!NativeMethods.WriteFile(_handle, buffer + done, count - done, out int wrote, IntPtr.Zero) || wrote == 0)
+            {
+                throw Win32("Could not write the disk.");
+            }
+
+            done += wrote;
+        }
+    }
+
+    private static IOException Win32(string message)
+    {
+        int code = Marshal.GetLastWin32Error();
+        return new IOException($"{message} Windows error {code}.");
+    }
+}
