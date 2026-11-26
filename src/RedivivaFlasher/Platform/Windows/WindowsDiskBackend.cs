@@ -10,6 +10,7 @@ using System.Management;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
+using RedivivaFlasher.Core;
 using RedivivaFlasher.Core.Disk;
 
 namespace RedivivaFlasher.Platform.Windows;
@@ -44,9 +45,9 @@ public sealed class WindowsDiskBackend : IDiskBackend
                 }
             }
         }
-        catch (ManagementException ex)
+        catch (Exception ex) when (ex is ManagementException or IOException)
         {
-            throw new IOException("Windows could not list disks. " + ex.Message, ex);
+            throw new IOException(StepFailure.Format("Listing disks", ex), ex);
         }
 
         return found;
@@ -148,78 +149,13 @@ public sealed class WindowsDiskBackend : IDiskBackend
 
     private static bool IsSystemDisk(string physicalId)
     {
-        string? root = Path.GetPathRoot(Environment.SystemDirectory);
-        if (string.IsNullOrEmpty(root))
-        {
-            return false;
-        }
-
-        string systemDrive = root.TrimEnd('\\');
-        try
-        {
-            foreach (var letter in LogicalDisks(physicalId))
-            {
-                if (string.Equals(letter, systemDrive, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-        catch (ManagementException)
-        {
-            // A disk with no partitions throws here. It is not the system disk.
-            return false;
-        }
-
-        return false;
+        return VolumeLocator.ContainsSystemDrive(VolumeLocator.LockPaths(physicalId));
     }
 
-    private static List<string> LogicalDisks(string physicalId)
+    private static IReadOnlyList<string> VolumePaths(string physicalId)
     {
-        var letters = new List<string>();
-        string escaped = physicalId.Replace("\\", "\\\\", StringComparison.Ordinal);
-        using var partitions = new ManagementObjectSearcher(
-            $"ASSOCIATORS OF {{Win32_DiskDrive.DeviceID='{escaped}'}} WHERE AssocClass = Win32_DiskDriveToDiskPartition");
-        foreach (ManagementObject partition in partitions.Get())
-        {
-            using (partition)
-            {
-                string? partitionId = partition["DeviceID"]?.ToString();
-                if (string.IsNullOrEmpty(partitionId))
-                {
-                    continue;
-                }
-
-                using var logicals = new ManagementObjectSearcher(
-                    $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceID='{partitionId}'}} WHERE AssocClass = Win32_LogicalDiskToPartition");
-                foreach (ManagementObject logical in logicals.Get())
-                {
-                    using (logical)
-                    {
-                        string? letter = logical["DeviceID"]?.ToString();
-                        if (!string.IsNullOrEmpty(letter))
-                        {
-                            letters.Add(letter);
-                        }
-                    }
-                }
-            }
-        }
-
-        return letters;
-    }
-
-    private static List<string> VolumePaths(string physicalId)
-    {
-        var paths = new List<string>();
-        foreach (var letter in LogicalDisks(physicalId))
-        {
-            // "D:" becomes "\\.\D:" which is the volume CreateFile can lock.
-            string trimmed = letter.TrimEnd('\\');
-            paths.Add(@"\\.\" + trimmed);
-        }
-
-        return paths;
+        // No partitions means there is nothing to dismount. That is not an error.
+        return VolumeLocator.LockPaths(physicalId);
     }
 
     private static SafeFileHandle LockAndDismount(string volumePath)
@@ -233,23 +169,24 @@ public sealed class WindowsDiskBackend : IDiskBackend
             0,
             IntPtr.Zero);
 
+        string label = VolumeLocator.DisplayName(volumePath);
         if (handle.IsInvalid)
         {
             handle.Dispose();
-            throw Win32("Could not lock the card. Close any window that has it open and try again.");
+            throw Win32("Locking volume " + label);
         }
 
         try
         {
             if (!Control(handle, NativeMethods.FsctlLockVolume))
             {
-                throw Win32("Could not lock the card. Close any window that has it open and try again.");
+                throw Win32("Locking volume " + label);
             }
 
             if (!Control(handle, NativeMethods.FsctlDismountVolume))
             {
                 Control(handle, NativeMethods.FsctlUnlockVolume);
-                throw Win32("Could not dismount the card. Close any window that has it open and try again.");
+                throw Win32("Dismounting " + label);
             }
 
             return handle;
@@ -271,7 +208,7 @@ public sealed class WindowsDiskBackend : IDiskBackend
             }
         }
 
-        throw new DiskSafetyException("This disk is not removable.");
+        throw new DiskSafetyException("Opening the disk. This disk is not removable.");
     }
 
     private static SafeFileHandle OpenPhysical(string physicalId, bool write)
@@ -296,7 +233,7 @@ public sealed class WindowsDiskBackend : IDiskBackend
         if (handle.IsInvalid)
         {
             handle.Dispose();
-            throw Win32("Windows refused the raw disk. Run this program as administrator.");
+            throw Win32(write ? "Opening the disk" : "Reading the card");
         }
 
         return handle;
@@ -364,10 +301,10 @@ public sealed class WindowsDiskBackend : IDiskBackend
         }
     }
 
-    private static IOException Win32(string message)
+    private static IOException Win32(string step)
     {
         int code = Marshal.GetLastWin32Error();
-        return new IOException($"{message} Windows error {code}.");
+        return new IOException(step + ". Windows error " + code + ".");
     }
 
     /// <summary>Holds the locked volumes until the write is finished.</summary>

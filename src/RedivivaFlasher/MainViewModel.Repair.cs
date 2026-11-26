@@ -3,6 +3,7 @@
 
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
+using RedivivaFlasher.Core;
 using RedivivaFlasher.Core.Devices;
 using RedivivaFlasher.Core.Disk;
 using RedivivaFlasher.Core.Imaging;
@@ -407,7 +408,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            RepairStatus = ex.Message;
+            RepairStatus = StepFailure.Format("Reading the image", ex);
             return;
         }
 
@@ -501,7 +502,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            RepairDiskMessage = ex.Message;
+            RepairDiskMessage = StepFailure.Format("Listing disks", ex);
         }
 
         UpdateRepairOffer();
@@ -557,7 +558,7 @@ public sealed partial class MainViewModel
                 return;
             }
 
-            ReadoutBootloader = ex.Message;
+            ReadoutBootloader = StepFailure.Format("Reading the card", ex);
             ReadoutOverlay = "";
             ReadoutDtb = "";
             OnChanged(nameof(HasReadout));
@@ -661,15 +662,16 @@ public sealed partial class MainViewModel
         }
         catch (CardException ex)
         {
-            RepairStatus = ex.Problem == CardProblem.NotARedivivaCard
+            string detail = ex.Problem == CardProblem.NotARedivivaCard
                 ? WizardText.RepairNotRediviva
                 : ex.Problem == CardProblem.DeviceTreeMissing && dtb is not null
                     ? WizardText.MissingTree(dtb)
                     : ex.Message;
+            RepairStatus = RepairStep(symptom) + ". " + detail;
         }
         catch (Exception ex)
         {
-            RepairStatus = ex.Message;
+            RepairStatus = StepFailure.Format(RepairStep(symptom), ex);
         }
         finally
         {
@@ -677,6 +679,11 @@ public sealed partial class MainViewModel
         }
 
         await ReadRepairCardAsync().ConfigureAwait(true);
+    }
+
+    private static string RepairStep(RepairSymptom symptom)
+    {
+        return symptom == RepairSymptom.NoPower ? "Switching memory" : "Applying boot files";
     }
 
     /// <summary>The window sets this to the file dialog for the other image.</summary>

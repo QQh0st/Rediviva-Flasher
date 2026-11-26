@@ -28,6 +28,7 @@
       <Border Background="#FFF4D6" Padding="12" IsVisible="{Binding ShowAdminBanner}">
         <TextBlock Classes="body" Text="{x:Static local:WizardText.AdminBanner}" />
       </Border>
+      <TextBlock Classes="body" Foreground="#9B2C2C" Text="{Binding Notice}" IsVisible="{Binding HasNotice}" />
     </StackPanel>
 
     <TabControl Margin="0,16,0,0">

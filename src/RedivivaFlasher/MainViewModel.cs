@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Dan Tappan
 
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Avalonia.Threading;
+using RedivivaFlasher.Core;
 using RedivivaFlasher.Core.Devices;
 using RedivivaFlasher.Core.Disk;
 using RedivivaFlasher.Core.Imaging;
@@ -441,6 +443,28 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         ReleaseSession();
     }
 
+    /// <summary>Last-resort message when something escaped a step's own catch.</summary>
+    public void ShowFailure(string message)
+    {
+        Notice = message;
+    }
+
+    public string Notice
+    {
+        get => _notice;
+        private set
+        {
+            if (SetField(ref _notice, value))
+            {
+                OnChanged(nameof(HasNotice));
+            }
+        }
+    }
+
+    public bool HasNotice => _notice.Length > 0;
+
+    private string _notice = "";
+
     private void LoadCatalog()
     {
         try
@@ -456,7 +480,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         {
             Models = [];
             OnChanged(nameof(Models));
-            CatalogError = ex.Message;
+            CatalogError = StepFailure.Format("Loading the device list", ex);
         }
     }
 
@@ -711,7 +735,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         }
         catch (Exception ex)
         {
-            DiskMessage = ex.Message;
+            DiskMessage = StepFailure.Format("Listing disks", ex);
         }
     }
 
@@ -783,7 +807,16 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         {
             IsWriting = false;
             _flashFailed = true;
-            FlashStatus = Interlocked.Read(ref wrote) > 0 ? WizardText.FlashFailed : ex.Message;
+            long written = Interlocked.Read(ref wrote);
+            string step = written > 0
+                ? "Writing at " + (written / 1_000_000_000d).ToString("0.0", CultureInfo.InvariantCulture) + " GB"
+                : "Opening the card";
+            FlashStatus = StepFailure.Format(step, ex);
+            if (written > 0)
+            {
+                FlashStatus += " " + WizardText.FlashFailed;
+            }
+
             ReleaseSession();
             Touch();
         }
@@ -838,7 +871,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         catch (Exception ex)
         {
             _verifyOk = false;
-            VerifyStatus = ex.Message;
+            VerifyStatus = StepFailure.Format("Verifying", ex);
             ShowVerifyNote = false;
             ReleaseSession();
         }
@@ -895,12 +928,13 @@ public sealed partial class MainViewModel : Bindable, IDisposable
                 CardProblem.NotARedivivaCard => WizardText.NotRediviva,
                 _ => ex.Message
             };
+            ApplyError = "Applying boot files. " + ApplyError;
             ShowApplyError = true;
             ReleaseSession();
         }
         catch (Exception ex)
         {
-            ApplyError = ex.Message;
+            ApplyError = StepFailure.Format("Applying boot files", ex);
             ShowApplyError = true;
             ReleaseSession();
         }

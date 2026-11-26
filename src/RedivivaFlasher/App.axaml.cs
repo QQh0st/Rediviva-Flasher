@@ -4,6 +4,8 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
+using RedivivaFlasher.Core;
 
 namespace RedivivaFlasher;
 
@@ -22,6 +24,14 @@ public class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow();
+            Dispatcher.UIThread.UnhandledException += (_, args) =>
+            {
+                if (desktop.MainWindow?.DataContext is MainViewModel model)
+                {
+                    model.ShowFailure(StepFailure.Format("The flasher", args.Exception));
+                    args.Handled = true;
+                }
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
