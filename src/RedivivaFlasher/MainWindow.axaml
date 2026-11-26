@@ -9,7 +9,8 @@
         Height="760"
         MinWidth="640"
         MinHeight="480"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://RedivivaFlasher/Assets/rediviva.ico">
   <Window.Styles>
     <Style Selector="TextBlock.heading">
       <Setter Property="FontSize" Value="22" />
@@ -23,12 +24,12 @@
 
   <DockPanel Margin="24">
     <StackPanel DockPanel.Dock="Top" Spacing="8">
-      <TextBlock Text="{x:Static local:WizardText.WindowTitle}" FontSize="28" FontWeight="SemiBold" />
+      <TextBlock Classes="title" Text="{x:Static local:WizardText.WindowTitle}" FontSize="28" FontWeight="SemiBold" />
       <TextBlock Text="{x:Static local:WizardText.VersionLine}" />
-      <Border Background="#FFF4D6" Padding="12" IsVisible="{Binding ShowAdminBanner}">
+      <Border Background="#3A3835" BorderBrush="#D8BC7E" BorderThickness="1" Padding="12" IsVisible="{Binding ShowAdminBanner}">
         <TextBlock Classes="body" Text="{x:Static local:WizardText.AdminBanner}" />
       </Border>
-      <TextBlock Classes="body" Foreground="#9B2C2C" Text="{Binding Notice}" IsVisible="{Binding HasNotice}" />
+      <TextBlock Classes="body" Foreground="#F2B8B8" Text="{Binding Notice}" IsVisible="{Binding HasNotice}" />
     </StackPanel>
 
     <TabControl Margin="0,16,0,0">
@@ -39,7 +40,7 @@
             <StackPanel Spacing="8" IsVisible="{Binding IsModelStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.ModelHeading}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.ModelBody}" />
-              <TextBlock Classes="body" Foreground="#9B2C2C" Text="{Binding CatalogError}" IsVisible="{Binding HasCatalogError}" />
+              <TextBlock Classes="body" Foreground="#F2B8B8" Text="{Binding CatalogError}" IsVisible="{Binding HasCatalogError}" />
               <ListBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}" MaxHeight="400">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="devices:DeviceModel">

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/rediviva.ico</ApplicationIcon>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>RedivivaFlasher</RootNamespace>
@@ -36,6 +37,7 @@
        The build copies it next to the program, which is where the app reads it. -->
   <ItemGroup>
     <Content Include="..\..\devices.json" Link="devices.json" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Assets/rediviva.ico" />
   </ItemGroup>
 
   <!-- Kept out of the Linux build. Included again, with WMI, when BuildWindowsDisk is set. -->
