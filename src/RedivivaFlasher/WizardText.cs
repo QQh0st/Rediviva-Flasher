@@ -18,18 +18,18 @@ public static class WizardText
 
     public const string ModelHeading = "Which handheld do you have?";
     public const string ModelBody =
-        "If you are unsure of your model, please look for it on the device or the box it came in.";
+        "If you are unsure of your model, please look for it on the device or the box it came in.\n";
     public const string Next = "Next";
     public const string Back = "Back";
 
     public const string PanelHeading = "Which panel do you have?";
     public const string PanelBody =
-        "A Rev6 or v2 panel is the same handheld with a later LCD. It is still 640×480. Software cannot detect the panel.";
+        "A Rev6 or v2 panel is the same handheld with a later LCD. It is still 640×480. Rediviva Flasher cannot detect the panel.";
     public const string OnePanel = "This model has one panel. Continue.";
 
     public const string MemoryHeading = "Which memory does this handheld have?";
     public const string MemoryBody =
-        "These models shipped with either LPDDR3/DDR3 or DDR4. You need the image that matches the memory. The bootloader and the DDR3 overlay line must match each other. If they do not, the handheld does not boot.";
+        "These models shipped with either LPDDR3/DDR3 or DDR4. You need the image that matches the memory. The bootloader and the DDR3 overlay line must match each other. If they do not, the handheld does not boot.\n";
     public const string HowToTell = "How to tell";
     public const string MemoryDdr3 = "LPDDR3/DDR3";
     public const string MemoryDdr4 = "DDR4";
@@ -62,7 +62,7 @@ public static class WizardText
     public const string NameLabel = "Name:";
     public const string SizeLabel = "Size:";
     public const string PathLabel = "Path:";
-    public const string TypeName = "Type this line to confirm:";
+    public const string TypeName = "\n\nType this line to confirm:";
     public const string ConfirmPhrase = "yeah man, I wanna do it";
     public const string LargeCheck = "This disk is larger than 512 GB. I still want to erase it.";
 
@@ -90,13 +90,13 @@ public static class WizardText
     public const string DoneInsert =
         "Put the card in the handheld and turn it on by holding the power button until you see the power LED illuminate.";
     public const string DoneResize =
-        "The storage partition is marked to be resized on first boot. Leave the handheld on until the launcher is on screen.";
+        "The storage partition is marked to be resized on first boot. Leave the handheld on until the launcher is on screen.\n";
     public const string DoneSee = "What you should see";
     public const string DoneCharcoal = "A charcoal screen, with no background picture.";
     public const string DoneColors = "Ivory text, an orchid pink selection, and champagne gold labels.";
     public const string DoneLauncher = "A blooming pink flower";
     public const string DoneRepair =
-        "If you never get a picture, open It didn't boot. Do not flash the card again until you have tried that tab.";
+        "\nIf you never get a picture, open It didn't boot. Do not flash the card again until you have tried that tab.";
     public const string StartOver = "Start over";
 
     public const string RepairHeading = "It didn't boot";
