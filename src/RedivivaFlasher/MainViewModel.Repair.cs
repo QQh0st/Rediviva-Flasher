@@ -41,7 +41,8 @@ public sealed partial class MainViewModel
     private string _readoutOverlay = "";
     private string _readoutDtb = "";
     private string _repairDiskMessage = "";
-    private string _repairTypedName = "";
+    private bool _repairHasBootloaderDirectory;
+    private bool _repairReadFinished;
     private bool _repairLargeConfirmed;
     private DiskChoice? _repairDisk;
 
@@ -91,9 +92,15 @@ public sealed partial class MainViewModel
         private set => SetField(ref _repairExplanation, value);
     }
 
-    public bool ShowRepairImage => _symptom == RepairSymptom.NoPower;
+    public bool ShowRepairMemoryChoice =>
+        _symptom == RepairSymptom.NoPower && _repairHasBootloaderDirectory;
 
-    public bool ShowRepairAsk => _symptom == RepairSymptom.NoPower && _repairNeedsKind;
+    public bool ShowRepairImageFallback =>
+        _symptom == RepairSymptom.NoPower && _repairReadFinished && !_repairHasBootloaderDirectory;
+
+    public bool ShowRepairAsk => ShowRepairImageFallback && _repairNeedsKind;
+
+    public bool ShowRepairPanelNote => _symptom == RepairSymptom.BadScreen && ModelWarning.Length > 0;
 
     public bool ShowOnePanelRepair =>
         _symptom == RepairSymptom.BadScreen && _selectedModel is not null && _selectedModel.Panels.Count < 2;
@@ -208,10 +215,8 @@ public sealed partial class MainViewModel
             }
 
             _repairDisk = value;
-            _repairTypedName = "";
             _repairLargeConfirmed = false;
             OnChanged();
-            OnChanged(nameof(RepairTypedName));
             OnChanged(nameof(RepairLargeConfirmed));
             OnChanged(nameof(ShowRepairLarge));
             OnChanged(nameof(RepairConfirmName));
@@ -227,18 +232,6 @@ public sealed partial class MainViewModel
     public string RepairConfirmSize => _repairDisk?.Disk.SizeText ?? "";
 
     public string RepairConfirmPath => _repairDisk?.Disk.Id ?? "";
-
-    public string RepairTypedName
-    {
-        get => _repairTypedName;
-        set
-        {
-            if (SetField(ref _repairTypedName, value))
-            {
-                RepairCommand.RaiseCanExecute();
-            }
-        }
-    }
 
     public bool ShowRepairLarge => _repairDisk?.Disk.NeedsLargeDiskConfirmation == true;
 
@@ -346,8 +339,10 @@ public sealed partial class MainViewModel
             }
         }
 
-        OnChanged(nameof(ShowRepairImage));
+        OnChanged(nameof(ShowRepairMemoryChoice));
+        OnChanged(nameof(ShowRepairImageFallback));
         OnChanged(nameof(ShowRepairAsk));
+        OnChanged(nameof(ShowRepairPanelNote));
         OnChanged(nameof(ShowOnePanelRepair));
         OnChanged(nameof(ShowRepairTargets));
         OnChanged(nameof(ShowUnpaired));
@@ -511,25 +506,32 @@ public sealed partial class MainViewModel
         }
 
         var references = _seenBootloaders.ToArray();
+        _repairHasBootloaderDirectory = false;
+        _repairReadFinished = false;
 
         try
         {
-            var state = await Task.Run(() =>
+            var read = await Task.Run(() =>
             {
                 using var session = _backend.OpenForRead(disk);
                 using var card = CardSession.Open(session.Stream);
-                return card.Inspect(references);
+                return (State: card.Inspect(references), HasBootloaders: card.HasBootloaderDirectory());
             }).ConfigureAwait(true);
-
             if (_closed || generation != _readGeneration)
             {
                 return;
             }
 
+            _repairHasBootloaderDirectory = read.HasBootloaders;
+            _repairReadFinished = true;
+            var state = read.State;
             ReadoutBootloader = CardReadout.Bootloader(state);
             ReadoutOverlay = CardReadout.Overlay(state);
             ReadoutDtb = CardReadout.Dtb(state);
             OnChanged(nameof(HasReadout));
+            OnChanged(nameof(ShowRepairMemoryChoice));
+            OnChanged(nameof(ShowRepairImageFallback));
+            RepairCommand.RaiseCanExecute();
         }
         catch (CardException)
         {
@@ -559,20 +561,19 @@ public sealed partial class MainViewModel
 
     private void ClearReadout()
     {
+        _repairHasBootloaderDirectory = false;
+        _repairReadFinished = false;
         ReadoutBootloader = "";
         ReadoutOverlay = "";
         ReadoutDtb = "";
         OnChanged(nameof(HasReadout));
+        OnChanged(nameof(ShowRepairMemoryChoice));
+        OnChanged(nameof(ShowRepairImageFallback));
     }
 
     private bool CanRepair()
     {
         if (IsWriting || !WritesAllowed || _repairDisk is null || _symptom == RepairSymptom.None)
-        {
-            return false;
-        }
-
-        if (!DiskSafety.PhraseMatches(_repairTypedName))
         {
             return false;
         }
@@ -584,7 +585,8 @@ public sealed partial class MainViewModel
 
         return _symptom switch
         {
-            RepairSymptom.NoPower => _repairBootloader is not null && _repairMemory is not null && !_repairNeedsKind,
+            RepairSymptom.NoPower => _repairMemory is not null && !_repairNeedsKind
+                && (_repairHasBootloaderDirectory || _repairBootloader is not null),
             RepairSymptom.BadScreen => _repairDtb is not null && !ShowOnePanelRepair,
             RepairSymptom.WrongButtons => _repairDtb is not null,
             _ => false
@@ -602,8 +604,9 @@ public sealed partial class MainViewModel
         var authorization = new WriteAuthorization
         {
             DiskId = disk.Id,
-            TypedName = _repairTypedName,
-            LargeDiskConfirmed = _repairLargeConfirmed
+            TypedName = "",
+            LargeDiskConfirmed = _repairLargeConfirmed,
+            RequirePhrase = false
         };
         var symptom = _symptom;
         byte[]? bootloader = _repairBootloader;
@@ -620,11 +623,6 @@ public sealed partial class MainViewModel
                 using var card = CardSession.Open(session.Stream);
                 if (symptom == RepairSymptom.NoPower)
                 {
-                    if (bootloader is null)
-                    {
-                        throw new InvalidOperationException("Choose the other image first.");
-                    }
-
                     if (!card.HasBootEntry())
                     {
                         throw new CardException(
@@ -632,8 +630,22 @@ public sealed partial class MainViewModel
                             "The boot partition has no extlinux/extlinux.conf.");
                     }
 
+                    if (card.HasBootloaderDirectory())
+                    {
+                        card.ApplyMemory(memory);
+                        return;
+                    }
+
+                    if (bootloader is null)
+                    {
+                        throw new CardException(
+                            CardProblem.BootloaderMissing,
+                            "This card has no bootloader folder. Choose an image file.");
+                    }
+
                     card.WriteBootloader(bootloader);
                     card.SetOverlay(memory == MemoryKind.Ddr3);
+                    card.VerifyMemory(memory, bootloader);
                     return;
                 }
 

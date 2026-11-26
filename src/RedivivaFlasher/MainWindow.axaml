@@ -208,24 +208,29 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-            <TextBlock Classes="body" Text="{Binding ModelWarning}" />
-
             <RadioButton GroupName="symptom" Content="{x:Static local:WizardText.SymptomNoPower}" IsChecked="{Binding IsSymptomNoPower, Mode=TwoWay}" />
             <RadioButton GroupName="symptom" Content="{x:Static local:WizardText.SymptomScreen}" IsChecked="{Binding IsSymptomScreen, Mode=TwoWay}" />
             <RadioButton GroupName="symptom" Content="{x:Static local:WizardText.SymptomButtons}" IsChecked="{Binding IsSymptomButtons, Mode=TwoWay}" />
             <TextBlock Classes="body" Text="{Binding RepairExplanation}" />
 
-            <StackPanel Spacing="8" IsVisible="{Binding ShowRepairImage}">
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.SymptomNoPowerPrompt}" />
+            <StackPanel Spacing="8" IsVisible="{Binding ShowRepairMemoryChoice}">
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairMemoryChoice}" />
+              <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding RepairImageIsDdr3, Mode=TwoWay}" />
+              <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding RepairImageIsDdr4, Mode=TwoWay}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding ShowRepairImageFallback}">
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairNoBootloaderFolder}" />
               <Button Content="{x:Static local:WizardText.RepairChooseImage}" Command="{Binding RepairChooseImageCommand}" IsDefault="False" />
               <TextBlock Classes="body" Text="{Binding RepairImagePath}" />
               <StackPanel Spacing="8" IsVisible="{Binding ShowRepairAsk}">
                 <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairAskKind}" />
-                <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding RepairImageIsDdr3, Mode=TwoWay}" />
-                <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding RepairImageIsDdr4, Mode=TwoWay}" />
+                <RadioButton GroupName="repairddrfallback" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding RepairImageIsDdr3, Mode=TwoWay}" />
+                <RadioButton GroupName="repairddrfallback" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding RepairImageIsDdr4, Mode=TwoWay}" />
               </StackPanel>
             </StackPanel>
 
+            <TextBlock Classes="body" Text="{Binding ModelWarning}" IsVisible="{Binding ShowRepairPanelNote}" />
             <TextBlock Classes="body" Text="{x:Static local:WizardText.OnePanelRepair}" IsVisible="{Binding ShowOnePanelRepair}" />
 
             <StackPanel Spacing="8" IsVisible="{Binding ShowRepairTargets}">
@@ -275,9 +280,6 @@
                 <Run Text=" " />
                 <Run Text="{Binding RepairConfirmPath}" />
               </TextBlock>
-              <TextBlock Text="{x:Static local:WizardText.TypeName}" />
-              <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.ConfirmPhrase}" />
-              <TextBox Text="{Binding RepairTypedName}" />
               <CheckBox Content="{x:Static local:WizardText.RepairLargeCheck}"
                         IsChecked="{Binding RepairLargeConfirmed}"
                         IsVisible="{Binding ShowRepairLarge}" />

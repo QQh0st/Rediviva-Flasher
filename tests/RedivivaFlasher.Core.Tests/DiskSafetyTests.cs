@@ -81,6 +81,28 @@ public class DiskSafetyTests
     }
 
     [Fact]
+    public void A_repair_write_does_not_need_the_confirm_phrase()
+    {
+        var disk = Card("Generic Flash Disk", 16_000_000_000);
+        var repair = new WriteAuthorization
+        {
+            DiskId = disk.Id,
+            TypedName = "",
+            RequirePhrase = false
+        };
+
+        Assert.True(DiskSafety.CheckWrite(disk, repair).Allowed);
+
+        var otherDisk = new WriteAuthorization
+        {
+            DiskId = @"\\.\PHYSICALDRIVE9",
+            TypedName = "",
+            RequirePhrase = false
+        };
+        Assert.Equal("The confirmation is for a different disk.", DiskSafety.CheckWrite(disk, otherDisk).Reason);
+    }
+
+    [Fact]
     public void A_disk_of_exactly_512_gb_does_not_need_the_extra_confirmation()
     {
         var disk = Card("Exact", ImageLayout.LargeDiskBytes);

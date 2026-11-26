@@ -11,8 +11,11 @@ public sealed class WriteAuthorization
 {
     public required string DiskId { get; init; }
 
-    /// <summary>What the user typed. It must be the confirm phrase, ignoring case and surrounding space.</summary>
+    /// <summary>What the user typed. For a flash it must be the confirm phrase, ignoring case and surrounding space.</summary>
     public required string TypedName { get; init; }
+
+    /// <summary>Flash erases the card and requires the phrase. Repair does not.</summary>
+    public bool RequirePhrase { get; init; } = true;
 
     /// <summary>The extra checkbox for a disk larger than 512 GB.</summary>
     public bool LargeDiskConfirmed { get; init; }

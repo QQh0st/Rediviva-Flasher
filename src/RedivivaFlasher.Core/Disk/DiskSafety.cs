@@ -27,7 +27,7 @@ public sealed class DiskSafetyException : Exception
 /// </summary>
 public static class DiskSafety
 {
-    /// <summary>The line the user types before any erase or repair write.</summary>
+    /// <summary>The line the user types before a flash erase. A repair does not ask for it.</summary>
     public const string ConfirmPhrase = "yeah man, I wanna do it";
 
     /// <summary>True when the typed line is the confirm phrase, ignoring case and surrounding space.</summary>
@@ -74,7 +74,7 @@ public static class DiskSafety
             return DiskDecision.Refuse("The confirmation is for a different disk.");
         }
 
-        if (!PhraseMatches(authorization.TypedName))
+        if (authorization.RequirePhrase && !PhraseMatches(authorization.TypedName))
         {
             return DiskDecision.Refuse("Type the confirm phrase to erase this disk.");
         }

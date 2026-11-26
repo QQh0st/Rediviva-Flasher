@@ -10,7 +10,7 @@ namespace RedivivaFlasher;
 public static class WizardText
 {
     public const string WindowTitle = "Rediviva Flasher";
-    public const string VersionLine = "Version 0.2. Windows. For 640×480 H700 handhelds.";
+    public const string VersionLine = "Version 0.3. Windows. For 640×480 H700 handhelds.";
     public const string AdminBanner =
         "This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.";
     public const string FlashTab = "Flash a card";
@@ -116,9 +116,10 @@ public static class WizardText
     public const string RepairReadout = "What this card has now";
     public const string SymptomNoPower = "No power light, or nothing at all";
     public const string SymptomNoPowerBody =
-        "This switches LPDDR3/DDR3 and DDR4. The bootloader and the overlay line are changed together. The rest of the card, including dtb.img, is left as it is.";
-    public const string SymptomNoPowerPrompt =
-        "Choose the other image (.img.gz). The bootloader is read from that file. The file is not written to the card.";
+        "Pick LPDDR3/DDR3 or DDR4. The bootloader stored on the card is written at 8 KiB and the overlay line is set to match. dtb.img stays as it is.";
+    public const string RepairMemoryChoice = "Which memory should this card use?";
+    public const string RepairNoBootloaderFolder =
+        "This card has no bootloader folder. Choose an image file.";
     public const string RepairChooseImage = "Choose image…";
     public const string BootloaderFilter = "Bootloader (*.bin)";
     public const string RepairDialogTitle = "Choose the other image";
