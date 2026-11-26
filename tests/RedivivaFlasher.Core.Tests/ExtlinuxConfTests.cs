@@ -19,7 +19,9 @@ public class ExtlinuxConfTests
     [Fact]
     public void Adding_the_overlay_puts_it_after_append()
     {
-        string updated = ExtlinuxConf.SetDdr3Overlay(Ddr4File, include: true);
+        // A CRLF checkout turns the raw string into CRLF. Compare the line
+        // structure with LF so the assertion does not depend on that.
+        string updated = ExtlinuxConf.SetDdr3Overlay(Ddr4File, include: true).ReplaceLineEndings("\n");
 
         Assert.True(ExtlinuxConf.HasDdr3Overlay(updated));
         int append = updated.IndexOf("APPEND", StringComparison.Ordinal);
