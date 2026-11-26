@@ -14,7 +14,7 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg35xx-pro.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         }
       ]
     },
@@ -31,14 +31,14 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg40xx-v.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         },
         {
           "id": "v2",
           "displayName": "v2 panel",
           "dtb": "sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb",
           "verified": true,
-          "warning": "Use this if you know this unit has the v2 panel."
+          "warning": "v2 panel."
         }
       ]
     },
@@ -55,14 +55,14 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg40xx-h.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         },
         {
           "id": "v2",
           "displayName": "v2 panel",
           "dtb": "sun50i-h700-anbernic-rg40xx-h-v2-panel.dtb",
           "verified": true,
-          "warning": "Use this if you know this unit has the v2 panel."
+          "warning": "v2 panel."
         }
       ]
     },
@@ -79,14 +79,14 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg35xx-sp.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         },
         {
           "id": "v2",
           "displayName": "v2 panel",
           "dtb": "sun50i-h700-anbernic-rg35xx-sp-v2-panel.dtb",
           "verified": true,
-          "warning": "Use this if you know this unit has the v2 panel."
+          "warning": "v2 panel."
         }
       ]
     },
@@ -103,7 +103,7 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg28xx.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         }
       ]
     },
@@ -120,14 +120,14 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg35xx-2024.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         },
         {
           "id": "rev6",
           "displayName": "Rev6 panel",
           "dtb": "sun50i-h700-anbernic-rg35xx-2024-rev6-panel.dtb",
           "verified": true,
-          "warning": "Use this if you know this unit has the Rev6 panel."
+          "warning": "Rev6 panel."
         }
       ]
     },
@@ -144,14 +144,14 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg35xx-h.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         },
         {
           "id": "rev6",
           "displayName": "Rev6 panel",
           "dtb": "sun50i-h700-anbernic-rg35xx-h-rev6-panel.dtb",
           "verified": true,
-          "warning": "Use this if you know this unit has the Rev6 panel."
+          "warning": "Rev6 panel."
         }
       ]
     },
@@ -168,14 +168,14 @@
           "displayName": "Original",
           "dtb": "sun50i-h700-anbernic-rg35xx-plus.dtb",
           "verified": true,
-          "warning": "Start here if you are not sure."
+          "warning": "Original panel."
         },
         {
           "id": "rev6",
           "displayName": "Rev6 panel",
           "dtb": "sun50i-h700-anbernic-rg35xx-plus-rev6-panel.dtb",
           "verified": true,
-          "warning": "Use this if you know this unit has the Rev6 panel."
+          "warning": "Rev6 panel."
         }
       ]
     }

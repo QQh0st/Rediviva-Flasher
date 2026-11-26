@@ -52,7 +52,6 @@
 
             <StackPanel Spacing="8" IsVisible="{Binding IsPanelStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.PanelHeading}" />
-              <TextBlock Classes="body" FontWeight="SemiBold" Text="{x:Static local:WizardText.PanelHint}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.PanelBody}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.OnePanel}" IsVisible="{Binding ShowOnePanel}" />
               <ItemsControl ItemsSource="{Binding Panels}">
@@ -71,18 +70,14 @@
               <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.HowToTell}" />
               <Grid ColumnDefinitions="16,*">
                 <TextBlock Text="•" />
-                <TextBlock Grid.Column="1" Classes="body" Text="{x:Static local:WizardText.HowToTellFile}" />
-              </Grid>
-              <Grid ColumnDefinitions="16,*">
-                <TextBlock Text="•" />
                 <TextBlock Grid.Column="1" Classes="body" Text="{x:Static local:WizardText.HowToTellVoltage}" />
               </Grid>
               <Grid ColumnDefinitions="16,*">
                 <TextBlock Text="•" />
                 <TextBlock Grid.Column="1" Classes="body" Text="{x:Static local:WizardText.HowToTellFirstBoot}" />
               </Grid>
-              <RadioButton GroupName="memory" Content="{x:Static local:WizardText.Ddr3}" IsChecked="{Binding IsDdr3}" />
-              <RadioButton GroupName="memory" Content="{x:Static local:WizardText.Ddr4}" IsChecked="{Binding IsDdr4}" />
+              <RadioButton GroupName="memory" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding IsDdr3}" />
+              <RadioButton GroupName="memory" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding IsDdr4}" />
             </StackPanel>
 
             <StackPanel Spacing="8" IsVisible="{Binding IsImageStep}">
@@ -91,7 +86,6 @@
               <TextBlock Classes="body" Text="{Binding ImageHint}" />
               <TextBlock Classes="body" Text="{Binding ImagePath}" />
               <TextBlock Classes="body" Text="{Binding ImageNotice}" IsVisible="{Binding ShowImageNotice}" />
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.NameMismatchFollow}" IsVisible="{Binding ShowNameMismatch}" />
             </StackPanel>
 
             <StackPanel Spacing="8" IsVisible="{Binding IsCardStep}">
@@ -183,7 +177,6 @@
                 <TextBlock Text="•" />
                 <TextBlock Grid.Column="1" Classes="body" Text="{x:Static local:WizardText.DoneLauncher}" />
               </Grid>
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.DoneTested}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.DoneRepair}" />
             </StackPanel>
 
@@ -227,8 +220,8 @@
               <TextBlock Classes="body" Text="{Binding RepairImagePath}" />
               <StackPanel Spacing="8" IsVisible="{Binding ShowRepairAsk}">
                 <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairAskKind}" />
-                <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.Ddr3}" IsChecked="{Binding RepairImageIsDdr3, Mode=TwoWay}" />
-                <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.Ddr4}" IsChecked="{Binding RepairImageIsDdr4, Mode=TwoWay}" />
+                <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding RepairImageIsDdr3, Mode=TwoWay}" />
+                <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding RepairImageIsDdr4, Mode=TwoWay}" />
               </StackPanel>
             </StackPanel>
 
