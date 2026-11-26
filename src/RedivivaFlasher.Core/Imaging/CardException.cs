@@ -6,7 +6,7 @@ namespace RedivivaFlasher.Core.Imaging;
 /// <summary>Why a card was refused. The window turns these into the sentences in the design.</summary>
 public enum CardProblem
 {
-    /// <summary>No MBR partition at 16 MiB, or the FAT label is not ROCKNIX.</summary>
+    /// <summary>No MBR partition at 16 MiB, or the FAT label is not REDIVIVA.</summary>
     NotARedivivaCard,
 
     /// <summary>device_trees does not contain the file the user chose.</summary>

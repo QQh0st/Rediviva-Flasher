@@ -12,7 +12,7 @@ namespace RedivivaFlasher.Core.Tests;
 
 /// <summary>
 /// Builds a tiny card image in memory. The layout matches a Rediviva image:
-/// bootloader at 8 KiB, one FAT partition labeled ROCKNIX at sector 32768.
+/// bootloader at 8 KiB, one FAT partition labeled REDIVIVA at sector 32768.
 /// The partition is 8 MiB, which is enough for the files under test and much
 /// smaller than a real 2 GiB image.
 /// </summary>
@@ -29,7 +29,7 @@ internal static class SyntheticCard
     public static readonly byte[] ProDtb = Encoding.ASCII.GetBytes("PRO-DTB-v1-not-a-real-tree");
     public static readonly byte[] HDtb = Encoding.ASCII.GetBytes("H-DTB-v1-different-bytes");
 
-    public static MemoryStream Create(MemoryKind memory, bool includeDtbImage = false, string label = "ROCKNIX", uint startLba = 32768)
+    public static MemoryStream Create(MemoryKind memory, bool includeDtbImage = false, string label = "REDIVIVA", uint startLba = 32768)
     {
         long size = (startLba * 512L) + (FatSectors * 512L);
         var disk = new MemoryStream(new byte[size]);

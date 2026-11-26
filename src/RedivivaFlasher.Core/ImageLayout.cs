@@ -16,8 +16,8 @@ public static class ImageLayout
     /// <summary>Byte offset of the FAT boot partition. Sector 32768 times 512 bytes is 16 MiB.</summary>
     public const int FatPartitionOffset = 32768 * 512;
 
-    /// <summary>Volume label of the FAT boot partition.</summary>
-    public const string BootPartitionLabel = "ROCKNIX";
+    /// <summary>Volume label of the FAT boot partition. The firmware writes this in uppercase.</summary>
+    public const string BootPartitionLabel = "REDIVIVA";
 
     /// <summary>Path of the boot entry on the FAT partition. extlinux keywords are matched later without caring about letter case.</summary>
     public const string ExtlinuxPath = "extlinux/extlinux.conf";

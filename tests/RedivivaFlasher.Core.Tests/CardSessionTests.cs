@@ -101,12 +101,17 @@ public class CardSessionTests
     }
 
     [Fact]
-    public void A_fat_label_other_than_rocknix_is_refused()
+    public void A_fat_label_other_than_rediviva_is_refused()
     {
-        using var disk = SyntheticCard.Create(MemoryKind.Ddr4, label: "STORAGE");
+        using var storage = SyntheticCard.Create(MemoryKind.Ddr4, label: "STORAGE");
+        using var oldName = SyntheticCard.Create(MemoryKind.Ddr4, label: "ROCKNIX");
 
-        var error = Assert.Throws<CardException>(() => CardSession.Open(disk));
-        Assert.Equal(CardProblem.NotARedivivaCard, error.Problem);
+        Assert.Equal(CardProblem.NotARedivivaCard, Assert.Throws<CardException>(() => CardSession.Open(storage)).Problem);
+        Assert.Equal(CardProblem.NotARedivivaCard, Assert.Throws<CardException>(() => CardSession.Open(oldName)).Problem);
+
+        using var current = SyntheticCard.Create(MemoryKind.Ddr4, label: "REDIVIVA");
+        using var card = CardSession.Open(current);
+        Assert.NotNull(card);
     }
 
     [Fact]

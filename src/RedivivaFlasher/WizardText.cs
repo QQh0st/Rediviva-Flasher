@@ -114,7 +114,7 @@ public static class WizardText
         "The image has no device tree named " + name + ". The card was not changed by this step. Flash a current Rediviva image.";
 
     public const string NotRediviva =
-        "This card has no ROCKNIX boot partition. The image is not a Rediviva card. Apply did not change it.";
+        "This card has no REDIVIVA boot partition. The image is not a Rediviva card. Apply did not change it.";
 
     public static string EraseLabel(string name, string size) => "Erase " + name + " (" + size + ")";
 
@@ -141,7 +141,7 @@ public static class WizardText
         "This model is not in a pair the software confuses. Pick the model printed on the case.";
     public const string RepairLargeCheck = "This disk is larger than 512 GB. I still want to change it.";
     public const string RepairNotRediviva =
-        "This card has no ROCKNIX boot partition. Nothing was changed.";
+        "This card has no REDIVIVA boot partition. Nothing was changed.";
     public const string RepairMemoryDone = "The memory type was switched. Put the card back in the handheld.";
     public const string RepairPanelDone =
         "dtb.img was replaced. Put the card back in the handheld. If the picture is still wrong, the model may be wrong. Try the third symptom.";

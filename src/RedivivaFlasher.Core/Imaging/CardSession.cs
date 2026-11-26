@@ -30,7 +30,7 @@ public sealed class CardSession : IDisposable
     }
 
     /// <summary>
-    /// Opens the ROCKNIX boot partition. Throws <see cref="CardException"/>
+    /// Opens the REDIVIVA boot partition. Throws <see cref="CardException"/>
     /// when the first matching partition is not at 16 MiB or the label is wrong.
     /// Nothing is written.
     /// </summary>
@@ -49,7 +49,7 @@ public sealed class CardSession : IDisposable
             partition.Dispose();
             throw new CardException(
                 CardProblem.NotARedivivaCard,
-                "This card has no ROCKNIX boot partition.");
+                "This card has no " + ImageLayout.BootPartitionLabel + " boot partition.");
         }
 
         var label = (fat.VolumeLabel ?? "").Trim();
@@ -59,7 +59,7 @@ public sealed class CardSession : IDisposable
             partition.Dispose();
             throw new CardException(
                 CardProblem.NotARedivivaCard,
-                "This card has no ROCKNIX boot partition.");
+                "This card has no " + ImageLayout.BootPartitionLabel + " boot partition.");
         }
 
         return new CardSession(disk, partition, fat);
@@ -237,13 +237,13 @@ public sealed class CardSession : IDisposable
     {
         if (!disk.CanSeek || disk.Length < 512)
         {
-            throw new CardException(CardProblem.NotARedivivaCard, "This card has no ROCKNIX boot partition.");
+            throw new CardException(CardProblem.NotARedivivaCard, "This card has no " + ImageLayout.BootPartitionLabel + " boot partition.");
         }
 
         var mbr = StreamBytes.ReadExactly(disk, 0, 512);
         if (mbr[510] != 0x55 || mbr[511] != 0xAA)
         {
-            throw new CardException(CardProblem.NotARedivivaCard, "This card has no ROCKNIX boot partition.");
+            throw new CardException(CardProblem.NotARedivivaCard, "This card has no " + ImageLayout.BootPartitionLabel + " boot partition.");
         }
 
         for (int index = 0; index < 4; index++)
@@ -265,13 +265,13 @@ public sealed class CardSession : IDisposable
             long byteLength = sectorCount * 512L;
             if (offset + byteLength > disk.Length)
             {
-                throw new CardException(CardProblem.NotARedivivaCard, "This card has no ROCKNIX boot partition.");
+                throw new CardException(CardProblem.NotARedivivaCard, "This card has no " + ImageLayout.BootPartitionLabel + " boot partition.");
             }
 
             return (offset, byteLength);
         }
 
-        throw new CardException(CardProblem.NotARedivivaCard, "This card has no ROCKNIX boot partition.");
+        throw new CardException(CardProblem.NotARedivivaCard, "This card has no " + ImageLayout.BootPartitionLabel + " boot partition.");
     }
 
     private void ThrowIfDisposed()
