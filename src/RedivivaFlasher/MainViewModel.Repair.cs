@@ -394,17 +394,9 @@ public sealed partial class MainViewModel
             var bytes = await Task.Run(() => ImageBootloader.Read(path)).ConfigureAwait(true);
             _repairBootloader = bytes;
             RepairImagePath = path;
-            var kind = ImageBootloader.KindFromFileName(path);
-            if (kind is null)
-            {
-                _repairNeedsKind = true;
-                _repairMemory = null;
-            }
-            else
-            {
-                NameRepairImage(kind.Value);
-                return;
-            }
+            // The file name does not say which bootloader this is. The user does.
+            _repairNeedsKind = true;
+            _repairMemory = null;
         }
         catch (Exception ex)
         {
@@ -439,19 +431,19 @@ public sealed partial class MainViewModel
     {
         try
         {
-            var kind = ImageBootloader.KindFromFileName(path);
-            if (kind is null)
+            if (!_memoryChosen)
             {
                 return;
             }
 
+            var kind = _memory;
             var bytes = await Task.Run(() => ImageBootloader.Read(path)).ConfigureAwait(true);
             if (_closed)
             {
                 return;
             }
 
-            AddSeen(ImageBootloader.KindName(kind.Value), bytes);
+            AddSeen(ImageBootloader.KindName(kind), bytes);
             if (_repairDisk is not null)
             {
                 await ReadRepairCardAsync().ConfigureAwait(true);

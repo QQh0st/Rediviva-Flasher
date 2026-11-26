@@ -48,7 +48,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     private string _diskMessage = "";
     private string _imageNotice = "";
     private bool _showImageNotice;
-    private bool _showNameMismatch;
     private long _imageLength;
     private string _imageHash = "";
     private IDiskWriteSession? _session;
@@ -262,7 +261,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         {
             if (SetField(ref _imagePath, value))
             {
-                UpdateImageWarning();
                 Touch();
                 if (value.Length > 0)
                 {
@@ -284,12 +282,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     {
         get => _showImageNotice;
         private set => SetField(ref _showImageNotice, value);
-    }
-
-    public bool ShowNameMismatch
-    {
-        get => _showNameMismatch;
-        private set => SetField(ref _showNameMismatch, value);
     }
 
     public DiskChoice? SelectedDisk
@@ -491,34 +483,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         OnChanged(nameof(IsDdr3));
         OnChanged(nameof(IsDdr4));
         OnChanged(nameof(ImageHint));
-        UpdateImageWarning();
         Touch();
-    }
-
-    private void UpdateImageWarning()
-    {
-        if (string.IsNullOrWhiteSpace(_imagePath))
-        {
-            ShowImageNotice = false;
-            ShowNameMismatch = false;
-            return;
-        }
-
-        // The design treats the file name as a hint, not a signature.
-        // Ignore case so a download named in lowercase still counts as a match.
-        string token = _memory == MemoryKind.Ddr4 ? "DDR4" : "DDR3";
-        string file = Path.GetFileName(_imagePath);
-        bool matches = file.Contains(token, StringComparison.OrdinalIgnoreCase);
-        if (matches)
-        {
-            ShowImageNotice = false;
-            ShowNameMismatch = false;
-            return;
-        }
-
-        ImageNotice = _memory == MemoryKind.Ddr4 ? WizardText.NameMismatchDdr4 : WizardText.NameMismatchDdr3;
-        ShowImageNotice = true;
-        ShowNameMismatch = true;
     }
 
     private bool CanGoNext()
@@ -663,7 +628,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         _showVerifyNote = false;
         _showApplyError = false;
         _showImageNotice = false;
-        _showNameMismatch = false;
         ApplyLines.Clear();
         Disks.Clear();
         OnChanged(nameof(ImagePath));
@@ -678,7 +642,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         OnChanged(nameof(ShowVerifyNote));
         OnChanged(nameof(ShowApplyError));
         OnChanged(nameof(ShowImageNotice));
-        OnChanged(nameof(ShowNameMismatch));
         SetStep(FlashStep.Model);
     }
 
@@ -700,7 +663,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
             ImagePath = "";
             ImageNotice = WizardText.ImageNotLocal;
             ShowImageNotice = true;
-            ShowNameMismatch = false;
             return;
         }
 

@@ -45,8 +45,6 @@ public class RepairTests
         var bootloader = BootloaderRegion.ReadTrimmedFromGzip(gzip);
 
         Assert.Equal(SyntheticCard.Ddr3Bootloader, bootloader);
-        Assert.Equal(MemoryKind.Ddr3, ImageBootloader.KindFromFileName("H700-DDR3.img.gz"));
-        Assert.Null(ImageBootloader.KindFromFileName("renamed-image.img.gz"));
     }
 
     [Fact]

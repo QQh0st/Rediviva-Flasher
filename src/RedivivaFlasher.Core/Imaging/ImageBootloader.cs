@@ -9,23 +9,6 @@ namespace RedivivaFlasher.Core.Imaging;
 /// </summary>
 public static class ImageBootloader
 {
-    /// <summary>
-    /// DDR3 or DDR4 when the file name says one of them. Null when it says
-    /// neither or both. The name is a hint, not a signature.
-    /// </summary>
-    public static MemoryKind? KindFromFileName(string path)
-    {
-        string name = Path.GetFileName(path);
-        bool ddr3 = name.Contains("DDR3", StringComparison.OrdinalIgnoreCase);
-        bool ddr4 = name.Contains("DDR4", StringComparison.OrdinalIgnoreCase);
-        if (ddr3 == ddr4)
-        {
-            return null;
-        }
-
-        return ddr3 ? MemoryKind.Ddr3 : MemoryKind.Ddr4;
-    }
-
     public static string KindName(MemoryKind kind)
     {
         return kind == MemoryKind.Ddr3 ? "DDR3" : "DDR4";
