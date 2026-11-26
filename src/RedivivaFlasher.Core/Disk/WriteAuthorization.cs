@@ -11,7 +11,7 @@ public sealed class WriteAuthorization
 {
     public required string DiskId { get; init; }
 
-    /// <summary>What the user typed. Compared with the disk name, case-sensitive, after trimming.</summary>
+    /// <summary>What the user typed. It must be the confirm phrase, ignoring case and surrounding space.</summary>
     public required string TypedName { get; init; }
 
     /// <summary>The extra checkbox for a disk larger than 512 GB.</summary>

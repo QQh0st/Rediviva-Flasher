@@ -27,6 +27,20 @@ public sealed class DiskSafetyException : Exception
 /// </summary>
 public static class DiskSafety
 {
+    /// <summary>The line the user types before any erase or repair write.</summary>
+    public const string ConfirmPhrase = "yeah man, I wanna do it";
+
+    /// <summary>True when the typed line is the confirm phrase, ignoring case and surrounding space.</summary>
+    public static bool PhraseMatches(string? typed)
+    {
+        if (string.IsNullOrWhiteSpace(typed))
+        {
+            return false;
+        }
+
+        return string.Equals(typed.Trim(), ConfirmPhrase, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static DiskDecision CheckList(DiskInfo disk)
     {
         if (disk.SizeBytes <= 0)
@@ -60,11 +74,9 @@ public static class DiskSafety
             return DiskDecision.Refuse("The confirmation is for a different disk.");
         }
 
-        string typed = authorization.TypedName.Trim();
-        string name = disk.Name.Trim();
-        if (name.Length == 0 || !string.Equals(typed, name, StringComparison.Ordinal))
+        if (!PhraseMatches(authorization.TypedName))
         {
-            return DiskDecision.Refuse("The confirmation does not name this disk.");
+            return DiskDecision.Refuse("Type the confirm phrase to erase this disk.");
         }
 
         if (disk.NeedsLargeDiskConfirmation && !authorization.LargeDiskConfirmed)

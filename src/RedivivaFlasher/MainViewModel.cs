@@ -530,7 +530,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
             return false;
         }
 
-        if (!NameMatches(_selectedDisk.Disk))
+        if (!DiskSafety.PhraseMatches(_typedName))
         {
             return false;
         }
@@ -552,12 +552,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
             && _session is not null
             && _selectedPanel is not null
             && _memoryChosen;
-    }
-
-    private bool NameMatches(DiskInfo disk)
-    {
-        string name = disk.Name.Trim();
-        return name.Length > 0 && string.Equals(_typedName.Trim(), name, StringComparison.Ordinal);
     }
 
     private void GoNext()

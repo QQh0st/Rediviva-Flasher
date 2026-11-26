@@ -67,7 +67,8 @@ public static class WizardText
     public const string NameLabel = "Name:";
     public const string SizeLabel = "Size:";
     public const string PathLabel = "Path:";
-    public const string TypeName = "Type the disk name exactly.";
+    public const string TypeName = "Type this line to confirm:";
+    public const string ConfirmPhrase = "yeah man, I wanna do it";
     public const string LargeCheck = "This disk is larger than 512 GB. I still want to erase it.";
 
     public const string FlashHeading = "Flashing";

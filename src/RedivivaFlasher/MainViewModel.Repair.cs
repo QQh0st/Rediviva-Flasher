@@ -579,7 +579,7 @@ public sealed partial class MainViewModel
             return false;
         }
 
-        if (!RepairNameMatches(_repairDisk.Disk))
+        if (!DiskSafety.PhraseMatches(_repairTypedName))
         {
             return false;
         }
@@ -596,12 +596,6 @@ public sealed partial class MainViewModel
             RepairSymptom.WrongButtons => _repairDtb is not null,
             _ => false
         };
-    }
-
-    private bool RepairNameMatches(DiskInfo disk)
-    {
-        string name = disk.Name.Trim();
-        return name.Length > 0 && string.Equals(_repairTypedName.Trim(), name, StringComparison.Ordinal);
     }
 
     private async Task RepairAsync()

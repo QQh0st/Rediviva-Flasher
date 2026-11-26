@@ -128,6 +128,7 @@
                 <Run Text="{Binding ConfirmPath}" />
               </TextBlock>
               <TextBlock Text="{x:Static local:WizardText.TypeName}" />
+              <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.ConfirmPhrase}" />
               <TextBox Text="{Binding TypedName}" />
               <CheckBox Content="{x:Static local:WizardText.LargeCheck}"
                         IsChecked="{Binding LargeConfirmed}"
@@ -279,6 +280,7 @@
                 <Run Text="{Binding RepairConfirmPath}" />
               </TextBlock>
               <TextBlock Text="{x:Static local:WizardText.TypeName}" />
+              <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.ConfirmPhrase}" />
               <TextBox Text="{Binding RepairTypedName}" />
               <CheckBox Content="{x:Static local:WizardText.RepairLargeCheck}"
                         IsChecked="{Binding RepairLargeConfirmed}"

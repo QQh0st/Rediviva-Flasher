@@ -15,7 +15,7 @@ public class DiskSafetyTests
 
         Assert.True(DiskSafety.CheckList(disk).Allowed);
 
-        var decision = DiskSafety.CheckWrite(disk, Auth(disk, "Generic Flash Disk"));
+        var decision = DiskSafety.CheckWrite(disk, Auth(disk, DiskSafety.ConfirmPhrase));
         Assert.True(decision.Allowed);
     }
 
@@ -39,14 +39,14 @@ public class DiskSafetyTests
     }
 
     [Fact]
-    public void The_typed_name_must_match_exactly()
+    public void The_confirm_phrase_ignores_case_and_surrounding_space()
     {
         var disk = Card("Generic Flash Disk", 16_000_000_000);
 
-        var wrong = DiskSafety.CheckWrite(disk, Auth(disk, "generic flash disk"));
-        Assert.Equal("The confirmation does not name this disk.", wrong.Reason);
+        var wrong = DiskSafety.CheckWrite(disk, Auth(disk, "Generic Flash Disk"));
+        Assert.Equal("Type the confirm phrase to erase this disk.", wrong.Reason);
 
-        var padded = DiskSafety.CheckWrite(disk, Auth(disk, "  Generic Flash Disk  "));
+        var padded = DiskSafety.CheckWrite(disk, Auth(disk, "  Yeah Man, I Wanna Do It  "));
         Assert.True(padded.Allowed);
     }
 
@@ -57,7 +57,7 @@ public class DiskSafetyTests
         var forged = new WriteAuthorization
         {
             DiskId = @"\\.\PHYSICALDRIVE9",
-            TypedName = "Generic Flash Disk"
+            TypedName = DiskSafety.ConfirmPhrase
         };
 
         var decision = DiskSafety.CheckWrite(disk, forged);
@@ -73,10 +73,10 @@ public class DiskSafetyTests
         Assert.True(DiskSafety.CheckList(disk).Allowed);
         Assert.True(disk.NeedsLargeDiskConfirmation);
 
-        var refused = DiskSafety.CheckWrite(disk, Auth(disk, "Big Card"));
+        var refused = DiskSafety.CheckWrite(disk, Auth(disk, DiskSafety.ConfirmPhrase));
         Assert.Equal("This disk is larger than 512 GB and was not confirmed.", refused.Reason);
 
-        var allowed = DiskSafety.CheckWrite(disk, Auth(disk, "Big Card", large: true));
+        var allowed = DiskSafety.CheckWrite(disk, Auth(disk, DiskSafety.ConfirmPhrase, large: true));
         Assert.True(allowed.Allowed);
     }
 
@@ -86,7 +86,7 @@ public class DiskSafetyTests
         var disk = Card("Exact", ImageLayout.LargeDiskBytes);
 
         Assert.False(disk.NeedsLargeDiskConfirmation);
-        Assert.True(DiskSafety.CheckWrite(disk, Auth(disk, "Exact")).Allowed);
+        Assert.True(DiskSafety.CheckWrite(disk, Auth(disk, DiskSafety.ConfirmPhrase)).Allowed);
         Assert.Equal("512 GB", disk.SizeText);
     }
 
