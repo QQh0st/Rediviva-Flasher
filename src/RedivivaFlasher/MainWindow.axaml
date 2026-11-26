@@ -16,9 +16,15 @@
       <Setter Property="FontSize" Value="22" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="LineHeight" Value="28" />
+      <!-- A newline in the string above is left out of the measured height. -->
+      <Setter Property="Margin" Value="0,8,0,4" />
     </Style>
     <Style Selector="TextBlock.body">
       <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="LineHeight" Value="22" />
+      <!-- Bottom padding covers a trailing newline so the next block is not drawn on this one. -->
+      <Setter Property="Padding" Value="0,0,0,16" />
     </Style>
   </Window.Styles>
 
@@ -123,7 +129,7 @@
                 <Run Text=" " />
                 <Run Text="{Binding ConfirmPath}" />
               </TextBlock>
-              <TextBlock Text="{x:Static local:WizardText.TypeName}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.TypeName}" />
               <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.ConfirmPhrase}" />
               <TextBox Text="{Binding TypedName}" />
               <CheckBox Content="{x:Static local:WizardText.LargeCheck}"
@@ -165,7 +171,7 @@
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.DoneHeading}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.DoneInsert}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.DoneResize}" />
-              <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.DoneSee}" />
+              <TextBlock Classes="heading" Text="{x:Static local:WizardText.DoneSee}" />
               <Grid ColumnDefinitions="16,*">
                 <TextBlock Text="•" />
                 <TextBlock Grid.Column="1" Classes="body" Text="{x:Static local:WizardText.DoneCharcoal}" />
