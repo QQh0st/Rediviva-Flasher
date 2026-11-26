@@ -6,11 +6,11 @@ A fresh card does not boot until `dtb.img` is on the FAT boot partition. The pro
 
 If the handheld does not boot, the **It didn't boot** tab can change those boot files without writing the image again.
 
-- No power light, or nothing at all: switch LPDDR3/DDR3 and DDR4. The other image supplies the bootloader. You say which memory that file matches.
+- No power light, or nothing at all: pick LPDDR3/DDR3 or DDR4. The bootloader file already on the card is written to 8 KiB. An image file is used only when the card has no `bootloader` folder.
 - Power light on, but the screen is black or garbled: copy the other panel's device tree.
 - Buttons wrong: copy the device tree of the model that shares a board with this one.
 
-It is a Windows x64 program for 640×480 Allwinner H700 handhelds. The screen text is written out in [docs/DESIGN.md](docs/DESIGN.md). Version 0.2.
+It is a Windows x64 program for 640×480 Allwinner H700 handhelds. The screen text is written out in [docs/DESIGN.md](docs/DESIGN.md). Version 0.3. One image is flashed. The memory step copies `bootloader/H700_DDR3_u-boot-sunxi-with-spl.bin` or `bootloader/H700_DDR4_u-boot-sunxi-with-spl.bin` from the card to offset 8 KiB and sets the overlay line to match.
 
 ## Safety
 
@@ -22,7 +22,7 @@ The image is decompressed in 16 MiB chunks. Each chunk is a multiple of 4096 byt
 
 Host tests check that the writer emits full chunks until a short tail, and that the progress line smooths a speed spike. They do not measure a card. The timing below is the requirement, and it has not been re-tested on Windows hardware.
 
-A full flash of the same image, card, and reader that previously took 5:59 should finish in under 2 minutes. About 45 seconds, which is what Raspberry Pi Imager takes on that hardware, is a stretch goal. This change does not add a second writer or a driver to chase that number.
+On the card that previously took 5:59, a 0.2 run wrote the image in 41.93 seconds and verified it in 24.59 seconds. The write path is unchanged in 0.3. Those times are from that Windows run, not from the host tests.
 
 ## Build
 
@@ -52,21 +52,19 @@ Flash a card:
 3. Pick LPDDR3/DDR3 or DDR4.
 4. Choose the `.img.gz` file for that memory type.
 5. Choose the card. Unplug any card you want to keep.
-6. Type `yeah man, I wanna do it`, then click the erase button. Enter does not erase the card.
-7. After the check matches, apply the model and panel.
+6. Type `yeah man, I wanna do it`, then click the erase button. Enter does not erase the card. The repair tab does not ask for this line.
+7. After the check matches, apply the model, panel, and memory. LPDDR3/DDR3 copies the DDR3 bootloader from the card and adds the overlay line after `FDT /dtb.img`. DDR4 keeps the DDR4 bootloader and leaves that line out.
 
 Put the card in the handheld and turn it on by holding the power button until the power LED illuminates. The first boot resizes storage. Leave it on until you see a blooming pink flower.
 
 ## Windows test checklist
 
-These still need a run on Windows, elevated, against a real card. Host tests do not cover them.
+Host tests do not boot a handheld. These still need a Windows run.
 
-- Flash time. A full write should finish in under 2 minutes on the card that previously took 5:59.
-- Progress. The line should read like `16 MB of 2.0 GB (1%)`, with MB/s and time remaining, without the speed jumping on every chunk.
-- Confirm phrase. `yeah man, I wanna do it` allows the erase. A different line does not. Extra spaces and any letter case still match.
-- Error path. Pull the card during the write. The message should name the step, for example writing at a given size, and it should not be a bare "Not found".
-- `REDIVIVA` label. Apply and repair accept a FAT boot partition labeled `REDIVIVA`. A `ROCKNIX` label is refused.
-- Boot. An RG35XX Pro with the DDR4 choice, and an RG35XXSP with the LPDDR3/DDR3 choice, should boot from the card.
+- Flash with LPDDR3/DDR3 picked, then boot an RG35XX SP.
+- Flash with DDR4 picked, then boot an RG35XX Pro.
+- Repair switches memory both ways with no confirm phrase and no image file, on a card that has a `bootloader` folder.
+- The done screen and the other steps show each sentence on its own line, with no heading drawn over the line above it.
 
 ## devices.json
 

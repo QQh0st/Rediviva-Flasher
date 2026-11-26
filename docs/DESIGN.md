@@ -31,7 +31,7 @@ The window opens on the flash wizard. Two tabs sit at the top for the whole sess
 - `Flash a card`
 - `It didn't boot`
 
-**[inferred]** The short line under the title, on every screen: `Version 0.2. Windows. For 640×480 H700 handhelds.`
+**[inferred]** The short line under the title, on every screen: `Version 0.3. Windows. For 640×480 H700 handhelds.`
 
 **[inferred]** If the process is not elevated, a banner stays visible: `This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.` The flash and repair buttons stay disabled until the program is elevated. The app manifest asks for elevation, so a normal double-click should already be elevated.
 
@@ -207,7 +207,7 @@ Heading: `Setting the model, panel, and memory`
 
 Body: `This writes the bootloader at 8 KiB, sets the DDR3 overlay line to match the memory type, and copies the chosen device tree to dtb.img. A fresh card does not boot until dtb.img exists.`
 
-The bootloader bytes come from the image just written, at offset 8 KiB. See Card layout for how the length is chosen. The overlay line is added for DDR3 and removed for DDR4. The device tree is `device_trees/{name}.dtb` from `devices.json`, copied to `dtb.img` on the FAT partition.
+The image that was just written carries the DDR4 bootloader at offset 8 KiB. This step replaces it from the card. `bootloader/H700_DDR3_u-boot-sunxi-with-spl.bin` or `bootloader/H700_DDR4_u-boot-sunxi-with-spl.bin` on the FAT partition is copied to offset 8 KiB. For LPDDR3/DDR3 the line `  FDTOVERLAYS /overlays/sun50i-h700-anbernic-rg35xx-2024-ddr3.dtbo` is inserted immediately after the `FDT /dtb.img` line. For DDR4 that line is removed. Both are read back. The device tree is `device_trees/{name}.dtb` from `devices.json`, copied to `dtb.img` on the FAT partition.
 
 Status lines, in order, each remaining visible:
 
@@ -270,11 +270,11 @@ Explanation: `This switches LPDDR3/DDR3 and DDR4. The bootloader and the overlay
 
 **[inferred]** "Probably wrong" is the wizard's diagnosis. The coupling of bootloader and overlay is a verified rule.
 
-The fix needs the other image, because one image contains one bootloader. Prompt: `Choose the other image (.img.gz). The bootloader is read from that file. The file is not written to the card.`
+The bootloader comes from the card's own `bootloader/` directory, the same files the flash step uses. The screen asks `Which memory should this card use?` with choices `LPDDR3/DDR3` and `DDR4`.
 
-The program reads the bootloader from offset 8 KiB of that file. It always asks `Which memory does this bootloader match?` with choices `LPDDR3/DDR3` and `DDR4`. The file name is not used. It then writes that bootloader at offset 8 KiB of the card and adds or removes the DDR3 overlay line to match the answer.
+A card with no `bootloader/` directory is an older image. The screen then says `This card has no bootloader folder. Choose an image file.` and asks which memory that file matches.
 
-Then the same card list and the same confirm phrase as the flash tab. The button is `Switch the memory on {model} ({size})`. Disks larger than 512 GB need the same extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
+The card list is the same as the flash tab. There is no confirm phrase. The button is `Switch the memory on {model} ({size})`. Disks larger than 512 GB still need the extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
 
 Success: `The memory type was switched. Put the card back in the handheld.`
 
@@ -288,7 +288,7 @@ Explanation: `This copies the other panel's device tree to dtb.img. The bootload
 
 If the model chosen on the flash tab has one panel, or the user picks a one-panel model here: `This model has one panel. Switching panels will not fix it. Check the model, or flash the card again.` No write is offered.
 
-Otherwise the screen offers the other panel only (`Original` or `Rev6 panel` or `v2 panel`). The button is `Copy the {panel} device tree to dtb.img`. The same confirm phrase is required first. The button names the disk the same way: the full label is `Copy the {panel} device tree onto {model} ({size})`.
+Otherwise the screen offers the other panel only (`Original` or `Rev6 panel` or `v2 panel`). The model warning about the panel is shown here, and not before a symptom is picked. The button is `Copy the {panel} device tree to dtb.img`. No confirm phrase. The button names the disk the same way: the full label is `Copy the {panel} device tree onto {model} ({size})`.
 
 Success: `dtb.img was replaced. Put the card back in the handheld. If the picture is still wrong, the model may be wrong. Try the third symptom.`
 
@@ -306,14 +306,14 @@ The offered model is the pair partner when there is one. The panel choice stays 
 
 RG35XX (2024) and RG35XX SP are not in those pairs. For those two, the screen says: `This model is not in a pair the software confuses. Pick the model printed on the case.` It then shows the other seven models. **[inferred]** That sentence is wizard copy. The write still only copies `dtb.img`.
 
-Button: `Copy the {model} device tree onto {disk model} ({size})`, after the confirm phrase.
+Button: `Copy the {model} device tree onto {disk model} ({size})`. No confirm phrase.
 
 Success: `dtb.img was replaced. Put the card back in the handheld.`
 
 ### Repair rules that apply to every symptom
 
 - The card list is removable disks only, with the same 512 GB extra confirmation.
-- The confirm phrase must match before any write.
+- A repair does not ask for the confirm phrase. The phrase stays on the flash tab, which erases the card.
 - Volumes are locked and dismounted before the write, the same as a flash.
 - A repair writes only the bootloader region, `extlinux/extlinux.conf`, or `dtb.img`, depending on the symptom. It does not decompress an image onto the card.
 - If the FAT label is not `REDIVIVA`, the repair stops with: `This card has no REDIVIVA boot partition. Nothing was changed.`
@@ -354,7 +354,7 @@ These are enforced in the core library, not only in the window. A caller that sk
 
 1. Never write a disk that is not removable. Removable means the Windows disk reports a USB interface, a removable media type, or a USBSTOR device id. A fixed disk is refused even if someone passes its path in.
 2. Never write the system disk. The system disk is the physical disk that contains the Windows directory. A removable system disk is still refused.
-3. Never write without an explicit confirmation for that disk. The confirmation carries the disk path and the phrase `yeah man, I wanna do it`. The phrase match ignores case and surrounding space. A confirmation for one disk cannot authorize another.
+3. A flash erase needs an explicit confirmation for that disk. The confirmation carries the disk path and the phrase `yeah man, I wanna do it`. The phrase match ignores case and surrounding space. A confirmation for one disk cannot authorize another. A repair changes boot files on a card that was already flashed and does not ask for the phrase. It still refuses a different disk, a system disk, and a non-removable disk.
 4. A disk larger than 512 GB (512 × 1000³ bytes) also needs the large-disk flag from the extra checkbox. Without it the write is refused.
 5. The Windows backend locks and dismounts every volume on the disk before the first write byte, then opens the raw device. If a lock or dismount fails, nothing is written and the volumes are unlocked again.
 6. The raw write uses `FILE_FLAG_NO_BUFFERING` and does not set `FILE_FLAG_WRITE_THROUGH`. The image is written in 16 MiB sector-aligned chunks, with the next chunk decompressed while the current one is written. The file is flushed once at the end. A write that already covers whole sectors is not read back first.
