@@ -29,7 +29,12 @@ internal static class SyntheticCard
     public static readonly byte[] ProDtb = Encoding.ASCII.GetBytes("PRO-DTB-v1-not-a-real-tree");
     public static readonly byte[] HDtb = Encoding.ASCII.GetBytes("H-DTB-v1-different-bytes");
 
-    public static MemoryStream Create(MemoryKind memory, bool includeDtbImage = false, string label = "REDIVIVA", uint startLba = 32768)
+    public static MemoryStream Create(
+        MemoryKind memory,
+        bool includeDtbImage = false,
+        string label = "REDIVIVA",
+        uint startLba = 32768,
+        bool includeBootloaders = true)
     {
         long size = (startLba * 512L) + (FatSectors * 512L);
         var disk = new MemoryStream(new byte[size]);
@@ -48,6 +53,12 @@ internal static class SyntheticCard
         {
             fat.CreateDirectory("device_trees");
             fat.CreateDirectory("extlinux");
+            if (includeBootloaders)
+            {
+                fat.CreateDirectory("bootloader");
+                WriteFile(fat, @"bootloader\" + ImageLayout.Ddr3BootloaderFileName, Ddr3Bootloader);
+                WriteFile(fat, @"bootloader\" + ImageLayout.Ddr4BootloaderFileName, Ddr4Bootloader);
+            }
             WriteFile(fat, @"device_trees\" + ProDtbName, ProDtb);
             WriteFile(fat, @"device_trees\" + HDtbName, HDtb);
 

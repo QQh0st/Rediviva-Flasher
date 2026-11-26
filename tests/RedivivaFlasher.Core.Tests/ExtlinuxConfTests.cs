@@ -17,17 +17,18 @@ public class ExtlinuxConfTests
         """;
 
     [Fact]
-    public void Adding_the_overlay_puts_it_after_append()
+    public void Adding_the_overlay_puts_it_after_the_fdt_line()
     {
         // A CRLF checkout turns the raw string into CRLF. Compare the line
         // structure with LF so the assertion does not depend on that.
         string updated = ExtlinuxConf.SetDdr3Overlay(Ddr4File, include: true).ReplaceLineEndings("\n");
 
         Assert.True(ExtlinuxConf.HasDdr3Overlay(updated));
-        int append = updated.IndexOf("APPEND", StringComparison.Ordinal);
+        int fdt = updated.IndexOf("fdt /dtb.img", StringComparison.Ordinal);
         int overlay = updated.IndexOf(ImageLayout.Ddr3OverlayLine, StringComparison.Ordinal);
-        Assert.True(overlay > append);
-        Assert.Contains("\n  " + ImageLayout.Ddr3OverlayLine + "\n", updated, StringComparison.Ordinal);
+        int append = updated.IndexOf("APPEND", StringComparison.Ordinal);
+        Assert.True(fdt >= 0 && overlay > fdt && append > overlay);
+        Assert.Contains("fdt /dtb.img\n  " + ImageLayout.Ddr3OverlayLine + "\n", updated, StringComparison.Ordinal);
     }
 
     [Fact]

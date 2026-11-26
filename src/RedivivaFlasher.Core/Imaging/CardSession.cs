@@ -65,18 +65,96 @@ public sealed class CardSession : IDisposable
         return new CardSession(disk, partition, fat);
     }
 
+    /// <summary>True when the FAT partition has a bootloader directory. Nothing is written.</summary>
+    public bool HasBootloaderDirectory()
+    {
+        ThrowIfDisposed();
+        return _fat.DirectoryExists(ToFat(ImageLayout.BootloaderDirectory));
+    }
+
     /// <summary>
-    /// Writes the bootloader, sets the overlay line for <paramref name="memory"/>,
-    /// and copies <paramref name="dtbFileName"/> to dtb.img. Checks the files
-    /// exist before the first change.
+    /// Writes the bootloader for <paramref name="memory"/> from the card's own
+    /// bootloader directory, sets the overlay line to match, copies
+    /// <paramref name="dtbFileName"/> to dtb.img, then reads the bootloader and
+    /// the overlay line back. The files are checked before the first change.
     /// </summary>
-    public void Apply(ReadOnlyMemory<byte> bootloader, MemoryKind memory, string dtbFileName)
+    public void Apply(MemoryKind memory, string dtbFileName)
     {
         EnsureBootEntry();
         EnsureDeviceTree(dtbFileName);
-        WriteBootloader(bootloader.Span);
+        var bootloader = ReadBundledBootloader(memory);
+        WriteBootloader(bootloader);
         SetOverlay(memory == MemoryKind.Ddr3);
         CopyDtb(dtbFileName);
+        VerifyMemory(memory, bootloader);
+    }
+
+    /// <summary>
+    /// Switches memory without touching dtb.img. The bootloader comes from the
+    /// card's bootloader directory. The write is read back before this returns.
+    /// </summary>
+    public void ApplyMemory(MemoryKind memory)
+    {
+        EnsureBootEntry();
+        var bootloader = ReadBundledBootloader(memory);
+        WriteBootloader(bootloader);
+        SetOverlay(memory == MemoryKind.Ddr3);
+        VerifyMemory(memory, bootloader);
+    }
+
+    /// <summary>The bootloader file for <paramref name="memory"/> on the FAT partition.</summary>
+    public byte[] ReadBundledBootloader(MemoryKind memory)
+    {
+        ThrowIfDisposed();
+        string name = memory == MemoryKind.Ddr3
+            ? ImageLayout.Ddr3BootloaderFileName
+            : ImageLayout.Ddr4BootloaderFileName;
+        string path = ImageLayout.BootloaderDirectory + "/" + name;
+        if (!HasBootloaderDirectory() || !_fat.FileExists(ToFat(path)))
+        {
+            throw new CardException(
+                CardProblem.BootloaderMissing,
+                "Reading the " + KindLabel(memory) + " bootloader. The boot partition has no " + path + ".");
+        }
+
+        var bytes = ReadFile(path);
+        if (bytes.Length == 0)
+        {
+            throw new CardException(
+                CardProblem.BootloaderMissing,
+                "Reading the " + KindLabel(memory) + " bootloader. The file is empty.");
+        }
+
+        return bytes;
+    }
+
+    /// <summary>
+    /// Reads the bootloader at 8 KiB and the overlay line, and throws when either
+    /// does not match what was just written.
+    /// </summary>
+    public void VerifyMemory(MemoryKind memory, ReadOnlySpan<byte> expected)
+    {
+        ThrowIfDisposed();
+        var onDisk = StreamBytes.ReadExactly(_disk, ImageLayout.BootloaderOffset, expected.Length);
+        if (!onDisk.AsSpan().SequenceEqual(expected))
+        {
+            throw new CardException(
+                CardProblem.BootloaderMismatch,
+                "Checking the bootloader. The bytes at 8 KiB do not match the file that was written.");
+        }
+
+        bool overlay = ExtlinuxConf.HasDdr3Overlay(ReadText(ImageLayout.ExtlinuxPath));
+        if (overlay != (memory == MemoryKind.Ddr3))
+        {
+            throw new CardException(
+                CardProblem.OverlayMismatch,
+                "Checking the boot line. The DDR3 overlay line is " + (overlay ? "still there" : "missing") + ".");
+        }
+    }
+
+    private static string KindLabel(MemoryKind memory)
+    {
+        return memory == MemoryKind.Ddr3 ? "DDR3" : "DDR4";
     }
 
     /// <summary>True when extlinux/extlinux.conf is on the boot partition. Nothing is written.</summary>

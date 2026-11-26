@@ -29,7 +29,7 @@ public class CardSessionTests
         using var disk = SyntheticCard.Create(MemoryKind.Ddr4);
         using var card = CardSession.Open(disk);
 
-        card.Apply(SyntheticCard.Ddr3Bootloader, MemoryKind.Ddr3, SyntheticCard.ProDtbName);
+        card.Apply(MemoryKind.Ddr3, SyntheticCard.ProDtbName);
 
         var state = card.Inspect(References());
         Assert.Equal("DDR3", state.BootloaderName);
@@ -44,7 +44,7 @@ public class CardSessionTests
         using var disk = SyntheticCard.Create(MemoryKind.Ddr3);
         using var card = CardSession.Open(disk);
 
-        card.Apply(SyntheticCard.Ddr4Bootloader, MemoryKind.Ddr4, SyntheticCard.HDtbName);
+        card.Apply(MemoryKind.Ddr4, SyntheticCard.HDtbName);
 
         var onDisk = new byte[SyntheticCard.Ddr3Bootloader.Length];
         disk.Position = RedivivaFlasher.Core.ImageLayout.BootloaderOffset;
@@ -85,7 +85,7 @@ public class CardSessionTests
         using var card = CardSession.Open(disk);
 
         var error = Assert.Throws<CardException>(() =>
-            card.Apply(SyntheticCard.Ddr3Bootloader, MemoryKind.Ddr3, "missing.dtb"));
+            card.Apply(MemoryKind.Ddr3, "missing.dtb"));
 
         Assert.Equal(CardProblem.DeviceTreeMissing, error.Problem);
         Assert.Equal(before, BootloaderRegion.ReadTrimmed(disk));

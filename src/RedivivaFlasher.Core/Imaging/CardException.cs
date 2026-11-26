@@ -16,7 +16,16 @@ public enum CardProblem
     BootEntryMissing,
 
     /// <summary>The bootloader file is larger than the gap before the FAT partition.</summary>
-    BootloaderTooLarge
+    BootloaderTooLarge,
+
+    /// <summary>The FAT partition has no bootloader file for the memory the user picked.</summary>
+    BootloaderMissing,
+
+    /// <summary>The bytes read back from 8 KiB do not match the file that was written.</summary>
+    BootloaderMismatch,
+
+    /// <summary>The overlay line read back does not match the memory the user picked.</summary>
+    OverlayMismatch
 }
 
 /// <summary>A card operation stopped before it changed the card, unless the message says otherwise.</summary>

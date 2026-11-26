@@ -39,25 +39,46 @@ public static class ExtlinuxConf
 
         if (include)
         {
+            // Two leading spaces, the same indent the image build uses, placed
+            // on the line immediately after FDT /dtb.img.
             string canonical = "  " + ImageLayout.Ddr3OverlayLine;
-            int append = lines.FindIndex(IsAppendLine);
-            if (append >= 0)
+            int fdt = lines.FindIndex(IsFdtLine);
+            if (fdt >= 0)
             {
-                lines.Insert(append + 1, canonical);
-            }
-            else if (lines.Count > 0 && lines[^1].Length == 0)
-            {
-                // The file ended in a newline, so the split has an empty last entry.
-                // Insert before that so the new line stays inside the file.
-                lines.Insert(lines.Count - 1, canonical);
+                lines.Insert(fdt + 1, canonical);
             }
             else
             {
-                lines.Add(canonical);
+                int append = lines.FindIndex(IsAppendLine);
+                if (append >= 0)
+                {
+                    lines.Insert(append + 1, canonical);
+                }
+                else if (lines.Count > 0 && lines[^1].Length == 0)
+                {
+                    // The file ended in a newline, so the split has an empty last entry.
+                    lines.Insert(lines.Count - 1, canonical);
+                }
+                else
+                {
+                    lines.Add(canonical);
+                }
             }
         }
 
         return string.Join(newline, lines);
+    }
+
+    /// <summary>The fdt line, not an FDTOVERLAYS line. The keyword is three letters.</summary>
+    private static bool IsFdtLine(string line)
+    {
+        string trimmed = line.TrimStart();
+        if (trimmed.Length < 3 || !trimmed.StartsWith("FDT", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return trimmed.Length == 3 || !char.IsLetterOrDigit(trimmed[3]);
     }
 
     private static bool IsAppendLine(string line)

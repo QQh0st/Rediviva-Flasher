@@ -871,9 +871,8 @@ public sealed partial class MainViewModel : Bindable, IDisposable
             DiskSafety.EnsureCanWrite(disk, authorization);
             await Task.Run(() =>
             {
-                var bootloader = BootloaderRegion.ReadTrimmed(stream);
                 using var card = CardSession.Open(stream);
-                card.Apply(bootloader, memory, dtb);
+                card.Apply(memory, dtb);
             }).ConfigureAwait(true);
 
             ApplyLines.Add(new ApplyLine(WizardText.ApplyBootloader));

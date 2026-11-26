@@ -29,6 +29,12 @@ public static class ImageLayout
     public const string DeviceTreeDirectory = "device_trees";
 
     /// <summary>
+    /// Directory of the bootloader files on the FAT partition. The image ships
+    /// both, and the flasher copies the one the wizard picked to offset 8 KiB.
+    /// </summary>
+    public const string BootloaderDirectory = "bootloader";
+
+    /// <summary>
     /// The DDR3-only overlay line, without the leading spaces the image build writes.
     /// The keyword is uppercase in the built file.
     /// </summary>
