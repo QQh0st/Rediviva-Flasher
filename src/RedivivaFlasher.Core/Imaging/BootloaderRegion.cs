@@ -131,9 +131,11 @@ public static class BootloaderRegion
     }
 
     /// <summary>
-    /// Hash-matches the bytes at 8 KiB. The longest reference that matches wins,
-    /// so a file that is a prefix of another file does not hide the longer one.
-    /// When nothing matches, the hash is of the zero-trimmed gap.
+    /// Hash-matches the bytes at 8 KiB. Each candidate is read as whole 512-byte
+    /// sectors and then cut to that file's length, so a file that ends in 0x00
+    /// still matches and the sector tail is not part of the hash. The longest
+    /// reference that matches wins. When nothing matches, the hash is of the
+    /// zero-trimmed gap.
     /// </summary>
     public static BootloaderMatch Identify(Stream disk, IReadOnlyList<BootloaderReference> references)
     {
@@ -145,7 +147,7 @@ public static class BootloaderRegion
                 continue;
             }
 
-            var onDisk = StreamBytes.ReadExactly(disk, ImageLayout.BootloaderOffset, reference.Bytes.Length);
+            var onDisk = ReadInstalled(disk, reference.Bytes.Length);
             if (!onDisk.AsSpan().SequenceEqual(reference.Bytes))
             {
                 continue;
@@ -164,6 +166,29 @@ public static class BootloaderRegion
 
         var trimmed = ReadTrimmed(disk);
         return new BootloaderMatch(null, Hashing.Sha256(trimmed), false);
+    }
+
+    /// <summary>
+    /// The installed bootloader at 8 KiB, exactly <paramref name="length"/> bytes.
+    /// The disk read is whole 512-byte sectors. Bytes past <paramref name="length"/>
+    /// in the last sector are padding and are dropped. 0x00 bytes inside the
+    /// file are kept.
+    /// </summary>
+    public static byte[] ReadInstalled(Stream disk, int length)
+    {
+        if (length <= 0 || length > GapLength)
+        {
+            throw new ArgumentOutOfRangeException(nameof(length));
+        }
+
+        const int sector = 512;
+        long start = ImageLayout.BootloaderOffset;
+        long alignedEnd = (start + length + sector - 1) / sector * sector;
+        int count = (int)(alignedEnd - start);
+        var sectors = StreamBytes.ReadExactly(disk, start, count);
+        var exact = new byte[length];
+        sectors.AsSpan(0, length).CopyTo(exact);
+        return exact;
     }
 
     private static byte[] ReadGap(Stream disk)

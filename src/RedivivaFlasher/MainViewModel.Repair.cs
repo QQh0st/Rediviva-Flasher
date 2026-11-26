@@ -43,6 +43,7 @@ public sealed partial class MainViewModel
     private string _repairDiskMessage = "";
     private bool _repairHasBootloaderDirectory;
     private bool _repairReadFinished;
+    private string? _repairDetectedName;
     private bool _repairLargeConfirmed;
     private DiskChoice? _repairDisk;
 
@@ -407,19 +408,54 @@ public sealed partial class MainViewModel
 
     private void NameRepairImage(MemoryKind kind)
     {
-        if (_repairBootloader is null)
+        // The on-card path has no image file loaded. The radio still has to
+        // stick, or "Switch the memory" stays disabled after a click.
+        if (_repairBootloader is not null)
         {
-            return;
+            AddSeen(ImageBootloader.KindName(kind), _repairBootloader);
         }
 
         _repairMemory = kind;
         _repairNeedsKind = false;
-        AddSeen(ImageBootloader.KindName(kind), _repairBootloader);
         OnChanged(nameof(RepairImageIsDdr3));
         OnChanged(nameof(RepairImageIsDdr4));
         OnChanged(nameof(ShowRepairAsk));
+        NoteIfAlreadyApplied(fromChoice: true);
         RepairCommand.RaiseCanExecute();
-        _ = ReadRepairCardAsync();
+        if (_repairBootloader is not null)
+        {
+            _ = ReadRepairCardAsync();
+        }
+    }
+
+    private void NoteIfAlreadyApplied(bool fromChoice)
+    {
+        if (_symptom != RepairSymptom.NoPower || _repairMemory is null)
+        {
+            return;
+        }
+
+        string? note = RepairGate.AlreadyApplied(_repairMemory.Value, _repairDetectedName);
+        if (fromChoice)
+        {
+            RepairStatus = note ?? "";
+            return;
+        }
+
+        if (note is not null && RepairStatus.Length == 0)
+        {
+            RepairStatus = note;
+        }
+        else if (note is null && IsAlreadyApplied(RepairStatus))
+        {
+            RepairStatus = "";
+        }
+    }
+
+    private static bool IsAlreadyApplied(string status)
+    {
+        return status == RepairGate.AlreadyApplied(MemoryKind.Ddr3, "DDR3")
+            || status == RepairGate.AlreadyApplied(MemoryKind.Ddr4, "DDR4");
     }
 
     private async Task RememberSeenAsync(string path)
@@ -508,6 +544,7 @@ public sealed partial class MainViewModel
         var references = _seenBootloaders.ToArray();
         _repairHasBootloaderDirectory = false;
         _repairReadFinished = false;
+        _repairDetectedName = null;
 
         try
         {
@@ -525,12 +562,14 @@ public sealed partial class MainViewModel
             _repairHasBootloaderDirectory = read.HasBootloaders;
             _repairReadFinished = true;
             var state = read.State;
+            _repairDetectedName = state.BootloaderMatched ? state.BootloaderName : null;
             ReadoutBootloader = CardReadout.Bootloader(state);
             ReadoutOverlay = CardReadout.Overlay(state);
             ReadoutDtb = CardReadout.Dtb(state);
             OnChanged(nameof(HasReadout));
             OnChanged(nameof(ShowRepairMemoryChoice));
             OnChanged(nameof(ShowRepairImageFallback));
+            NoteIfAlreadyApplied(fromChoice: false);
             RepairCommand.RaiseCanExecute();
         }
         catch (CardException)
@@ -544,6 +583,7 @@ public sealed partial class MainViewModel
             ReadoutOverlay = "";
             ReadoutDtb = "";
             OnChanged(nameof(HasReadout));
+            NoteIfAlreadyApplied(fromChoice: false);
         }
         catch (Exception ex)
         {
@@ -556,6 +596,7 @@ public sealed partial class MainViewModel
             ReadoutOverlay = "";
             ReadoutDtb = "";
             OnChanged(nameof(HasReadout));
+            NoteIfAlreadyApplied(fromChoice: false);
         }
     }
 
@@ -563,6 +604,12 @@ public sealed partial class MainViewModel
     {
         _repairHasBootloaderDirectory = false;
         _repairReadFinished = false;
+        _repairDetectedName = null;
+        if (IsAlreadyApplied(RepairStatus))
+        {
+            RepairStatus = "";
+        }
+
         ReadoutBootloader = "";
         ReadoutOverlay = "";
         ReadoutDtb = "";
@@ -585,8 +632,12 @@ public sealed partial class MainViewModel
 
         return _symptom switch
         {
-            RepairSymptom.NoPower => _repairMemory is not null && !_repairNeedsKind
-                && (_repairHasBootloaderDirectory || _repairBootloader is not null),
+            RepairSymptom.NoPower => RepairGate.CanSwitchMemory(
+                diskSelected: _repairDisk is not null,
+                memorySelected: _repairMemory is not null,
+                match: _repairMemory is null
+                    ? CardMemoryMatch.Unmatched
+                    : RepairGate.Match(_repairMemory.Value, _repairDetectedName)),
             RepairSymptom.BadScreen => _repairDtb is not null && !ShowOnePanelRepair,
             RepairSymptom.WrongButtons => _repairDtb is not null,
             _ => false

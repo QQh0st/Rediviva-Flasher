@@ -117,7 +117,7 @@ public class CardSessionTests
     [Fact]
     public void An_unmatched_bootloader_reports_the_trimmed_hash()
     {
-        using var disk = SyntheticCard.Create(MemoryKind.Ddr3);
+        using var disk = SyntheticCard.Create(MemoryKind.Ddr3, includeBootloaders: false);
         using var card = CardSession.Open(disk);
 
         var state = card.Inspect([]);

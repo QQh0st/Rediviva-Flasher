@@ -260,7 +260,7 @@ A readout under the intro, `What this card has now`, is filled after the user pi
 - `DDR3 overlay line: present` or `DDR3 overlay line: absent`
 - `dtb.img: {device tree file name}` or `dtb.img: not matched` or `dtb.img: missing`
 
-The bootloader line is a hash match against bootloaders the program has already seen in this session (the image used on the flash tab, or an image picked on this tab) and against any `H700_DDR3_u-boot-sunxi-with-spl.bin` or `H700_DDR4_u-boot-sunxi-with-spl.bin` the user points at. With no reference, the result is `not matched` plus the hash of the bytes at 8 KiB. See Card layout.
+The bootloader line compares the bytes at offset 8192 with both files in the card's `bootloader/` directory, `H700_DDR3_u-boot-sunxi-with-spl.bin` and `H700_DDR4_u-boot-sunxi-with-spl.bin`. The read is whole 512-byte sectors, then cut to that file's length. Trailing `0x00` bytes inside the file count. A bootloader already seen this session is compared the same way. The longest file that matches wins. When neither file matches, the line is `not matched` plus the hash of the zero-trimmed gap from 8 KiB up to the FAT partition. See Card layout.
 
 ### Symptom A — no power light, or nothing at all
 
@@ -274,7 +274,7 @@ The bootloader comes from the card's own `bootloader/` directory, the same files
 
 A card with no `bootloader/` directory is an older image. The screen then says `This card has no bootloader folder. Choose an image file.` and asks which memory that file matches.
 
-The card list is the same as the flash tab. There is no confirm phrase. The button is `Switch the memory on {model} ({size})`. Disks larger than 512 GB still need the extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
+The card list is the same as the flash tab. There is no confirm phrase. The button is `Switch the memory on {model} ({size})`. It is enabled when a disk and a target memory are picked. An unmatched bootloader does not disable it. If the card already has the memory that was picked, the status line says `This card already has the DDR3 bootloader.` or `This card already has the DDR4 bootloader.` and the button stays enabled. Disks larger than 512 GB still need the extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
 
 Success: `The memory type was switched. Put the card back in the handheld.`
 
@@ -338,7 +338,7 @@ The flasher treats `fdt` and `FDT` as the same keyword, and `fdtoverlays` in any
 
 Adding the line inserts `  FDTOVERLAYS /overlays/sun50i-h700-anbernic-rg35xx-2024-ddr3.dtbo` after the `APPEND` line of the first label, which is where `mkimage` places it. If there is no `APPEND` line, the line is appended to the file. Removing the line deletes every line whose keyword is `FDTOVERLAYS` and whose path is that overlay. Other overlay lines, if a later image adds them, are left alone.
 
-Bootloader length. The image file is created from zeros, and the bootloader is written at 8 KiB with `conv=fsync,notrunc`. The FAT partition is copied in at sector 32768, so the gap after the bootloader file is zeros. This version takes the bootloader to be the bytes from offset 8192 up to, but not including, the FAT partition, with trailing `0x00` bytes removed. **Assumption:** a real bootloader file does not end in `0x00`. If one does, the trimmed blob is shorter than the file. Matching against a user-supplied `.bin` uses a prefix compare of the full file length instead, and does not trim.
+Bootloader length. The image file is created from zeros, and the bootloader is written at 8 KiB with `conv=fsync,notrunc`. The FAT partition is copied in at sector 32768, so the gap after the bootloader file is zeros. Identification reads whole 512-byte sectors from offset 8192 and keeps exactly the length of each file in `bootloader/`. The extra bytes in the last sector are padding and are not compared. A bootloader file may end in `0x00`; those bytes are part of the file. The zero-trimmed gap, from 8 KiB up to the FAT partition, is used only for the hash shown when neither file matches, and for deciding how much of a previous longer bootloader to erase on write.
 
 When a new bootloader is shorter than the bytes it replaces, the writer zeros the leftover tail up to the old trimmed length, and never writes at or past the FAT partition.
 

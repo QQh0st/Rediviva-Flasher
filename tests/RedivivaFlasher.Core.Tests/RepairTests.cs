@@ -75,7 +75,7 @@ public class RepairTests
     [Fact]
     public void Readout_names_a_missing_tree_and_an_unknown_bootloader()
     {
-        using var disk = SyntheticCard.Create(MemoryKind.Ddr4);
+        using var disk = SyntheticCard.Create(MemoryKind.Ddr4, includeBootloaders: false);
         using var card = CardSession.Open(disk);
         var state = card.Inspect([]);
 

@@ -191,7 +191,15 @@ public sealed class CardSession : IDisposable
     public CardState Inspect(IReadOnlyList<BootloaderReference>? references = null)
     {
         ThrowIfDisposed();
-        var match = BootloaderRegion.Identify(_disk, references ?? []);
+        var combined = new List<BootloaderReference>();
+        AddOnCardBootloader(combined, MemoryKind.Ddr3);
+        AddOnCardBootloader(combined, MemoryKind.Ddr4);
+        if (references is not null)
+        {
+            combined.AddRange(references);
+        }
+
+        var match = BootloaderRegion.Identify(_disk, combined);
 
         bool overlay = false;
         if (_fat.FileExists(ToFat(ImageLayout.ExtlinuxPath)))
@@ -279,6 +287,26 @@ public sealed class CardSession : IDisposable
     private static string DeviceTreePath(string fileName)
     {
         return ImageLayout.DeviceTreeDirectory + "/" + fileName;
+    }
+
+    private void AddOnCardBootloader(List<BootloaderReference> list, MemoryKind memory)
+    {
+        string name = memory == MemoryKind.Ddr3
+            ? ImageLayout.Ddr3BootloaderFileName
+            : ImageLayout.Ddr4BootloaderFileName;
+        string path = ImageLayout.BootloaderDirectory + "/" + name;
+        if (!_fat.FileExists(ToFat(path)))
+        {
+            return;
+        }
+
+        var bytes = ReadFile(path);
+        if (bytes.Length == 0)
+        {
+            return;
+        }
+
+        list.Add(new BootloaderReference(ImageBootloader.KindName(memory), bytes));
     }
 
     /// <summary>DiscUtils stores FAT paths with backslashes.</summary>
