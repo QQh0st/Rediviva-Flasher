@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Dan Tappan
 
 using System.Collections.ObjectModel;
-using System.Globalization;
 using Avalonia.Threading;
 using RedivivaFlasher.Core.Devices;
 using RedivivaFlasher.Core.Disk;
@@ -34,6 +33,9 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     private long _bytesWritten;
     private double _progressPercent;
     private bool _progressIndeterminate;
+    private readonly WriteMeter _meter = new();
+    private readonly System.Diagnostics.Stopwatch _writeClock = new();
+    private string _speedText = "";
     private string _flashStatus = "";
     private string _verifyStatus = "";
     private string _verifySha = "";
@@ -370,7 +372,13 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         private set => SetField(ref _flashStatus, value);
     }
 
-    public string BytesText => _bytesWritten.ToString("N0", CultureInfo.InvariantCulture);
+    public string BytesText => _meter.Amount;
+
+    public string SpeedText
+    {
+        get => _speedText;
+        private set => SetField(ref _speedText, value);
+    }
 
     public double ProgressPercent
     {
@@ -725,7 +733,10 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         _flashFailed = false;
         FlashStatus = WizardText.FlashWriting;
         _bytesWritten = 0;
+        _meter.Reset();
+        _writeClock.Restart();
         OnChanged(nameof(BytesText));
+        SpeedText = "";
         ProgressPercent = 0;
         ProgressIndeterminate = false;
         SetStep(FlashStep.Flash);
@@ -781,7 +792,9 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     private void ShowProgress(long count, long? size)
     {
         _bytesWritten = count;
+        _meter.Advance(count, size is > 0 ? size : null, _writeClock.Elapsed.TotalSeconds);
         OnChanged(nameof(BytesText));
+        SpeedText = _meter.Rate;
         if (size is null or <= 0 || count > size.Value)
         {
             ProgressIndeterminate = true;

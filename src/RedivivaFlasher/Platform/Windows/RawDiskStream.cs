@@ -22,6 +22,10 @@ internal sealed class RawDiskStream : Stream
     private readonly SafeFileHandle _handle;
     private readonly int _sectorSize;
     private long _position;
+    private byte[]? _alignedStorage;
+    private GCHandle _alignedPin;
+    private IntPtr _aligned;
+    private int _alignedCapacity;
 
     public RawDiskStream(SafeFileHandle handle, int sectorSize, long length)
     {
@@ -90,7 +94,29 @@ internal sealed class RawDiskStream : Stream
 
     public override void Write(byte[] buffer, int offset, int count)
     {
-        Write(buffer.AsSpan(offset, count));
+        if (count == 0)
+        {
+            return;
+        }
+
+        if (_position > Length || count > Length - _position)
+        {
+            throw new IOException("The write would run past the end of the disk.");
+        }
+
+        // A full-sector range is written straight through. Reading it back first
+        // would cut the card's throughput in half, which is what a 1 MB
+        // read-modify-write was doing.
+        if (_position % _sectorSize == 0 && count % _sectorSize == 0)
+        {
+            WriteAligned(_position, buffer, offset, count);
+        }
+        else
+        {
+            WriteSectors(_position, buffer.AsSpan(offset, count));
+        }
+
+        _position += count;
     }
 
     public override void Write(ReadOnlySpan<byte> buffer)
@@ -130,9 +156,43 @@ internal sealed class RawDiskStream : Stream
 
     protected override void Dispose(bool disposing)
     {
+        if (disposing && _alignedPin.IsAllocated)
+        {
+            _alignedPin.Free();
+        }
+
         // The session owns the handle. It unlocks volumes and asks Windows
         // to re-read the partition table before it closes the handle.
         base.Dispose(disposing);
+    }
+
+    private void WriteAligned(long offset, byte[] buffer, int bufferOffset, int count)
+    {
+        IntPtr destination = Rent(count);
+        Marshal.Copy(buffer, bufferOffset, destination, count);
+        MoveTo(offset);
+        WriteExact(destination, count);
+    }
+
+    private IntPtr Rent(int count)
+    {
+        if (_alignedStorage is not null && _alignedCapacity >= count)
+        {
+            return _aligned;
+        }
+
+        if (_alignedPin.IsAllocated)
+        {
+            _alignedPin.Free();
+        }
+
+        _alignedStorage = new byte[count + _sectorSize];
+        _alignedPin = GCHandle.Alloc(_alignedStorage, GCHandleType.Pinned);
+        long address = _alignedPin.AddrOfPinnedObject().ToInt64();
+        int delta = (int)((_sectorSize - (address % _sectorSize)) % _sectorSize);
+        _aligned = _alignedPin.AddrOfPinnedObject() + delta;
+        _alignedCapacity = count;
+        return _aligned;
     }
 
     private void ReadSectors(long offset, Span<byte> destination)

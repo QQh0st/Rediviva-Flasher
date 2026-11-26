@@ -279,9 +279,11 @@ public sealed class WindowsDiskBackend : IDiskBackend
         uint access = write
             ? NativeMethods.GenericRead | NativeMethods.GenericWrite
             : NativeMethods.GenericRead;
-        uint flags = write
-            ? NativeMethods.FileFlagNoBuffering | NativeMethods.FileFlagWriteThrough
-            : NativeMethods.FileFlagNoBuffering;
+        // NO_BUFFERING keeps Windows from caching the card. WRITE_THROUGH is
+        // left off: it waits for the card after every WriteFile, which held a
+        // full flash to several minutes. The session flushes once when the
+        // write is finished. That is the same shape Imager-style tools use.
+        uint flags = NativeMethods.FileFlagNoBuffering;
         var handle = NativeMethods.CreateFile(
             physicalId,
             access,

@@ -13,9 +13,17 @@ public readonly record struct ImageWriteResult(long Length, string Sha256);
 /// <summary>
 /// Writes a .img.gz onto a target stream. The hash is of the uncompressed
 /// bytes, which is what a later read-back of the card is compared to.
+/// Decompression of the next chunk overlaps the write of the current one.
+/// The target is flushed once, after the last chunk.
 /// </summary>
 public static class GzipImageWriter
 {
+    /// <summary>
+    /// Size of each write. It is a multiple of 4096 so an unbuffered disk
+    /// can take the chunk without a read-modify-write, except the short tail.
+    /// </summary>
+    public const int ChunkBytes = 16 * 1024 * 1024;
+
     /// <summary>
     /// The last four bytes of a gzip member are the uncompressed size, modulo 4 GiB.
     /// A Rediviva H700 image is about 2 GiB, so that value is the real size.
@@ -49,6 +57,20 @@ public static class GzipImageWriter
     /// </summary>
     public static ImageWriteResult Write(Stream gzipSource, Stream target, IProgress<long>? progress = null)
     {
+        return Write(gzipSource, target, progress, ChunkBytes);
+    }
+
+    /// <summary>
+    /// Same write, with an explicit chunk size. Tests use a small chunk.
+    /// The size has to be a multiple of 512.
+    /// </summary>
+    public static ImageWriteResult Write(Stream gzipSource, Stream target, IProgress<long>? progress, int chunkBytes)
+    {
+        if (chunkBytes < 512 || chunkBytes % 512 != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(chunkBytes), "The write chunk must be a multiple of 512 bytes.");
+        }
+
         if (target.CanSeek)
         {
             target.Position = 0;
@@ -56,21 +78,29 @@ public static class GzipImageWriter
 
         using var gzip = new GZipStream(gzipSource, CompressionMode.Decompress, leaveOpen: true);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-
-        var buffer = new byte[1024 * 1024];
+        var current = new byte[chunkBytes];
+        var standby = new byte[chunkBytes];
         long total = 0;
-        while (true)
-        {
-            int read = gzip.Read(buffer, 0, buffer.Length);
-            if (read == 0)
-            {
-                break;
-            }
 
-            target.Write(buffer, 0, read);
-            hash.AppendData(buffer, 0, read);
-            total += read;
+        int count = ReadFull(gzip, current);
+        while (count > 0)
+        {
+            var writing = current;
+            int length = count;
+            // The disk write runs while the next chunk is decompressed into the other buffer.
+            var pending = Task.Run(() =>
+            {
+                target.Write(writing, 0, length);
+                hash.AppendData(writing, 0, length);
+            });
+
+            current = standby;
+            standby = writing;
+            int next = ReadFull(gzip, current);
+            pending.GetAwaiter().GetResult();
+            total += length;
             progress?.Report(total);
+            count = next;
         }
 
         if (target.CanSeek)
@@ -79,5 +109,23 @@ public static class GzipImageWriter
         }
 
         return new ImageWriteResult(total, Hashing.ToHex(hash.GetHashAndReset()));
+    }
+
+    /// <summary>Fill the buffer. A gzip stream may return a short read before the end.</summary>
+    private static int ReadFull(Stream source, byte[] buffer)
+    {
+        int filled = 0;
+        while (filled < buffer.Length)
+        {
+            int read = source.Read(buffer, filled, buffer.Length - filled);
+            if (read == 0)
+            {
+                break;
+            }
+
+            filled += read;
+        }
+
+        return filled;
     }
 }

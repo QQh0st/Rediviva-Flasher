@@ -142,6 +142,7 @@
                            Value="{Binding ProgressPercent}"
                            IsIndeterminate="{Binding ProgressIndeterminate}" />
               <TextBlock Text="{Binding BytesText}" />
+              <TextBlock Text="{Binding SpeedText}" />
             </StackPanel>
 
             <StackPanel Spacing="8" IsVisible="{Binding IsVerifyStep}">
