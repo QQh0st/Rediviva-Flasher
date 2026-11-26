@@ -1,4 +1,4 @@
-# Rediviva Flasher 0.1 — wizard design
+# Rediviva Flasher — wizard design
 
 This document is the on-screen copy and the safety rules for the first Windows wizard. The app implements these strings as written. A sentence marked **[inferred]** is wording this design chose. It is not a sentence copied from the Rediviva tree. Facts with no mark were read from QQh0st/Rediviva branch `cursor/onion-launcher-4e60`, or are rules from the flasher brief.
 
@@ -31,7 +31,7 @@ The window opens on the flash wizard. Two tabs sit at the top for the whole sess
 - `Flash a card`
 - `It didn't boot`
 
-**[inferred]** The short line under the title, on every screen: `Version 0.1. Windows. For 640×480 H700 handhelds.`
+**[inferred]** The short line under the title, on every screen: `Version 0.2. Windows. For 640×480 H700 handhelds.`
 
 **[inferred]** If the process is not elevated, a banner stays visible: `This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.` The flash and repair buttons stay disabled until the program is elevated. The app manifest asks for elevation, so a normal double-click should already be elevated.
 
@@ -43,7 +43,7 @@ The flash tab is one step at a time. Back returns to the previous step and keeps
 
 Heading: `Which handheld do you have?`
 
-Body: `Pick the name printed on the device. Rediviva cannot tell some models apart, so the name on the case is what matters.`
+Body: `If you are unsure of your model, please look for it on the device or the box it came in.`
 
 **[inferred]** The sentence "the name on the case is what matters" is the instruction this wizard gives. The pairs themselves are a product rule: software cannot tell 40XX H from 40XX V, Plus from 28XX, or H from Pro. The device trees do have distinct `model` and `rocknix-dt-id` values once the right tree is loaded. Nothing in the tree describes a probe that can tell those pairs apart before the user picks.
 
@@ -68,7 +68,7 @@ Button: `Next`. It stays disabled until a model is selected.
 
 Heading: `Which panel do you have?`
 
-The line directly under the heading, exactly: `Not sure? Try Original first.`
+There is no "not sure" line on this step. The panel name is the choice.
 
 Body: `A Rev6 or v2 panel is the same handheld with a later LCD. It is still 640×480. Software cannot detect the panel.`
 
@@ -82,9 +82,9 @@ Choices depend on the model:
 
 Warning under the selected panel:
 
-- Original: `Start here if you are not sure.` **[inferred]**
-- Rev6 panel: `Use this if you know this unit has the Rev6 panel.` **[inferred]**
-- v2 panel: `Use this if you know this unit has the v2 panel.` **[inferred]**
+- Original: `Original panel.`
+- Rev6 panel: `Rev6 panel.`
+- v2 panel: `v2 panel.`
 
 Buttons: `Back`, `Next`.
 
@@ -94,17 +94,16 @@ Heading: `Which memory does this handheld have?`
 
 Body:
 
-`These models shipped with either DDR3 or DDR4. You need the image that matches the memory. The bootloader and the DDR3 overlay line must match each other. If they do not, the handheld does not boot.`
+`These models shipped with either LPDDR3/DDR3 or DDR4. You need the image that matches the memory. The bootloader and the DDR3 overlay line must match each other. If they do not, the handheld does not boot.`
 
-How to tell, as three bullets under the heading `How to tell`:
+How to tell, as two bullets under the heading `How to tell`:
 
-- `The image file is named H700-DDR3 or H700-DDR4. Pick the file that matches the handheld.`
 - `After a successful boot the device reports DRAM voltage. 1.2 V means DDR3. 1.1 V means DDR4.`
 - `If the handheld has never booted Rediviva, it has no on-screen way to show the memory type. Pick one image. If the repair tab's first symptom matches what you see, switch DDR there instead of flashing the whole card again.`
 
-The file names, the voltage rule, and "both RAM types shipped on these models" are from the tree. **[inferred]** The third bullet is the wizard's advice. No sticker, menu, or board print in the tree tells a person the memory type before the first successful boot.
+The voltage rule and "both RAM types shipped on these models" are from the tree. **[inferred]** The second bullet is the wizard's advice. The image file name is not a way to decide. No sticker, menu, or board print in the tree tells a person the memory type before the first successful boot.
 
-Choices: `DDR3` and `DDR4`.
+Choices: `LPDDR3/DDR3` and `DDR4`. The internal names stay DDR3 and DDR4.
 
 Buttons: `Back`, `Next`.
 
@@ -112,21 +111,19 @@ Buttons: `Back`, `Next`.
 
 Heading: `Choose the Rediviva image`
 
-Body: `Pick the .img.gz file for the memory type you selected. A DDR3 image and a DDR4 image differ in the bootloader, the DDR3 overlay line, and the file name.`
+Body: `Pick the .img.gz file for the memory type you selected. That choice decides the bootloader this write uses.`
 
 The file dialog title is `Choose the Rediviva image` and the filter is `Rediviva image (*.img.gz)`.
 
-When DDR3 is selected, the hint is: `The file name should contain DDR3. The built file is H700-DDR3.img.gz.`
+When LPDDR3/DDR3 is selected, the hint is: `This write uses the LPDDR3/DDR3 bootloader.`
 
-When DDR4 is selected, the hint is: `The file name should contain DDR4. The built file is H700-DDR4.img.gz.`
+When DDR4 is selected, the hint is: `This write uses the DDR4 bootloader.`
 
-`scripts/mkimage` appends the subdevice (`DDR3` or `DDR4`) and compresses with gzip, so the suffix `.img.gz` is verified. `DEVICE-SUPPORT.md` names the two files `H700-DDR3` and `H700-DDR4`. **[inferred]** Treating "the name contains DDR3 or DDR4" as a check is a wizard rule. A renamed file can still be valid. If the name does not contain the chosen type, the screen shows:
+The file name is not consulted. The memory step is the decision.
 
-`This file name does not say DDR3.` or `This file name does not say DDR4.`
+`scripts/mkimage` appends the subdevice (`DDR3` or `DDR4`) and compresses with gzip, so the suffix `.img.gz` is what the file dialog filters on. `DEVICE-SUPPORT.md` names the two files `H700-DDR3` and `H700-DDR4`. A renamed file is still valid. The window does not compare the file name to the memory choice.
 
-and `The bootloader inside the file is what gets written. Go back if this is the wrong memory type.`
-
-**[inferred]** That warning sentence is wizard copy. Next stays enabled, because the name is not a signature.
+A file with no local path shows: `That file has no local path. Choose a file on this computer.`
 
 Buttons: `Back`, `Choose image…`, `Next`. Next stays disabled until a file is chosen.
 
@@ -164,13 +161,13 @@ Size: {size}
 Path: {system path}
 ```
 
-Then: `Type the disk name exactly.`
+Then: `Type this line to confirm:` and the line `yeah man, I wanna do it`. The match ignores case and surrounding space.
 
 The text box is empty. The name comparison is ordinal and case-sensitive against the name shown on the `Name:` line, with leading and trailing spaces trimmed on both sides.
 
-The button label is `Erase {model} ({size})`. It stays disabled until the typed name matches.
+The button label is `Erase {model} ({size})`. It stays disabled until the phrase matches.
 
-When the disk is larger than 512 GB, a second control appears. The user must also check: `This disk is larger than 512 GB. I still want to erase it.` The erase button stays disabled until the name matches and the box is checked. This is the extra confirmation. The typed name alone is not enough for a disk that large.
+When the disk is larger than 512 GB, a second control appears. The user must also check: `This disk is larger than 512 GB. I still want to erase it.` The erase button stays disabled until the phrase matches and the box is checked. The phrase alone is not enough for a disk that large.
 
 Buttons: `Back`, and the erase button above. There is no default button. Enter does not erase the card.
 
@@ -180,13 +177,13 @@ Heading: `Flashing`
 
 Status line while writing: `Writing the image. Do not remove the card.`
 
-A progress bar shows percent from bytes written against the uncompressed size. The gzip footer stores that size modulo 4 GiB. The H700 image is a 2048 MiB system partition plus a 32 MiB storage partition plus the 16 MiB offset, so it is under 4 GiB and the footer size is the real size. If a file reports a size that is zero or smaller than the bytes already written, the bar switches to an indeterminate state and the count of bytes written stays on screen.
+A progress bar shows percent from bytes written against the uncompressed size. Under it, the window shows `X MB of Y GB (N%)`, then a smoothed speed in MB/s and the time remaining. The speed is an exponential average over about three seconds so a single slow chunk does not jump the number. The gzip footer stores that size modulo 4 GiB. The H700 image is a 2048 MiB system partition plus a 32 MiB storage partition plus the 16 MiB offset, so it is under 4 GiB and the footer size is the real size. If a file reports a size that is zero or smaller than the bytes already written, the bar switches to an indeterminate state and the count stays on screen.
 
 There is no cancel button once the first byte is written. **[inferred]** Stopping halfway leaves a card that is not an image, and this version would rather finish or fail than offer that stop.
 
 On failure the status is: `The write failed. The card is incomplete. Flash it again before you use it.`
 
-Buttons on failure: `Back`. Back returns to Confirm. The typed name is cleared.
+Buttons on failure: `Back`. Back returns to Confirm. The phrase is cleared.
 
 ### 8. Verify
 
@@ -221,7 +218,7 @@ Status lines, in order, each remaining visible:
 
 If `device_trees/{name}.dtb` is missing: `The image has no device tree named {name}. The card was not changed by this step. Flash a current Rediviva image.`
 
-If the FAT partition is missing or its label is not `ROCKNIX`: `This card has no ROCKNIX boot partition. The image is not a Rediviva card. Apply did not change it.`
+If the FAT partition is missing or its label is not `REDIVIVA`: `This card has no REDIVIVA boot partition. The image is not a Rediviva card. Apply did not change it.` `ROCKNIX` is not accepted.
 
 Buttons on success: `Next`. On failure: `Back`.
 
@@ -231,7 +228,7 @@ Heading: `The card is ready`
 
 Body:
 
-`Put the card in the handheld and turn it on.`
+`Put the card in the handheld and turn it on by holding the power button until you see the power LED illuminate.`
 
 `The storage partition is marked to be resized on first boot. Leave the handheld on until the launcher is on screen.`
 
@@ -241,15 +238,13 @@ Subheading: `What you should see`
 
 - `A charcoal screen, with no background picture.`
 - `Ivory text, an orchid pink selection, and champagne gold labels.`
-- `The Rediviva launcher.`
+- `A blooming pink flower`
 
-Those colors and the lack of a background picture are the Default theme in the Rediviva README. The README also says the confirmed handheld is the RG35XX Pro, and that the other models are built without a claim that they have been tested. The screen therefore ends with:
-
-`This is the Default theme from the Rediviva tree. The RG35XX Pro is the handheld that tree confirms. The other models are built. This screen does not claim they have been tested.`
+Those colors and the lack of a background picture are the Default theme in the Rediviva README. The done screen does not add a testing claim. The last line of the list is `A blooming pink flower`.
 
 **[inferred]** The last instruction on the screen: `If you never get a picture, open It didn't boot. Do not flash the card again until you have tried that tab.`
 
-Button: `Start over`. It returns to Model and clears the image, the card, and the typed confirmation. It does not clear the device catalog.
+Button: `Start over`. It returns to Model and clears the image, the card, and the confirm phrase. It does not clear the device catalog.
 
 ## It didn't boot
 
@@ -271,15 +266,15 @@ The bootloader line is a hash match against bootloaders the program has already 
 
 Choice label: `No power light, or nothing at all`
 
-Explanation: `The memory type is probably wrong. This switches DDR3 and DDR4. The bootloader and the overlay line are changed together. The rest of the card, including dtb.img, is left as it is.`
+Explanation: `This switches LPDDR3/DDR3 and DDR4. The bootloader and the overlay line are changed together. The rest of the card, including dtb.img, is left as it is.`
 
 **[inferred]** "Probably wrong" is the wizard's diagnosis. The coupling of bootloader and overlay is a verified rule.
 
 The fix needs the other image, because one image contains one bootloader. Prompt: `Choose the other image (.img.gz). The bootloader is read from that file. The file is not written to the card.`
 
-The program reads the bootloader from offset 8 KiB of that file, writes it at offset 8 KiB of the card, and adds or removes the DDR3 overlay line so it matches that bootloader. If the file name says DDR3, the line is added. If it says DDR4, the line is removed. If the name says neither, the screen asks: `Does this image file contain the DDR3 bootloader or the DDR4 bootloader?` with choices `DDR3` and `DDR4`. **[inferred]** That question is wizard copy for a renamed file.
+The program reads the bootloader from offset 8 KiB of that file. It always asks `Which memory does this bootloader match?` with choices `LPDDR3/DDR3` and `DDR4`. The file name is not used. It then writes that bootloader at offset 8 KiB of the card and adds or removes the DDR3 overlay line to match the answer.
 
-Then the same card list and the same typed confirmation as the flash tab. The button is `Switch the memory on {model} ({size})`. Disks larger than 512 GB need the same extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
+Then the same card list and the same confirm phrase as the flash tab. The button is `Switch the memory on {model} ({size})`. Disks larger than 512 GB need the same extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
 
 Success: `The memory type was switched. Put the card back in the handheld.`
 
@@ -287,13 +282,13 @@ Success: `The memory type was switched. Put the card back in the handheld.`
 
 Choice label: `The light is on, but the screen is black or garbled`
 
-Explanation: `The panel is probably wrong. This copies the other panel's device tree to dtb.img. The bootloader is not changed.`
+Explanation: `This copies the other panel's device tree to dtb.img. The bootloader is not changed.`
 
 **[inferred]** "Probably wrong" is the wizard's diagnosis.
 
 If the model chosen on the flash tab has one panel, or the user picks a one-panel model here: `This model has one panel. Switching panels will not fix it. Check the model, or flash the card again.` No write is offered.
 
-Otherwise the screen offers the other panel only (`Original` or `Rev6 panel` or `v2 panel`). The button is `Copy the {panel} device tree to dtb.img`. The same typed disk confirmation is required first. The button names the disk the same way: the full label is `Copy the {panel} device tree onto {model} ({size})`.
+Otherwise the screen offers the other panel only (`Original` or `Rev6 panel` or `v2 panel`). The button is `Copy the {panel} device tree to dtb.img`. The same confirm phrase is required first. The button names the disk the same way: the full label is `Copy the {panel} device tree onto {model} ({size})`.
 
 Success: `dtb.img was replaced. Put the card back in the handheld. If the picture is still wrong, the model may be wrong. Try the third symptom.`
 
@@ -303,7 +298,7 @@ Success: `dtb.img was replaced. Put the card back in the handheld. If the pictur
 
 Choice label: `The buttons are wrong`
 
-Explanation: `The model is probably wrong. These pairs cannot be told apart in software: RG40XX H and RG40XX V, RG35XX Plus and RG28XX, RG35XX H and RG35XX Pro. This copies the other model's device tree to dtb.img. The bootloader is not changed.`
+Explanation: `These pairs use different device trees: RG40XX H and RG40XX V, RG35XX Plus and RG28XX, RG35XX H and RG35XX Pro. This copies the other model's device tree to dtb.img. The bootloader is not changed.`
 
 **[inferred]** "Probably wrong" is the wizard's diagnosis. The pairs are the product rule.
 
@@ -311,17 +306,17 @@ The offered model is the pair partner when there is one. The panel choice stays 
 
 RG35XX (2024) and RG35XX SP are not in those pairs. For those two, the screen says: `This model is not in a pair the software confuses. Pick the model printed on the case.` It then shows the other seven models. **[inferred]** That sentence is wizard copy. The write still only copies `dtb.img`.
 
-Button: `Copy the {model} device tree onto {disk model} ({size})`, after the typed confirmation.
+Button: `Copy the {model} device tree onto {disk model} ({size})`, after the confirm phrase.
 
 Success: `dtb.img was replaced. Put the card back in the handheld.`
 
 ### Repair rules that apply to every symptom
 
 - The card list is removable disks only, with the same 512 GB extra confirmation.
-- The typed name must match before any write.
+- The confirm phrase must match before any write.
 - Volumes are locked and dismounted before the write, the same as a flash.
 - A repair writes only the bootloader region, `extlinux/extlinux.conf`, or `dtb.img`, depending on the symptom. It does not decompress an image onto the card.
-- If the FAT label is not `ROCKNIX`, the repair stops with: `This card has no ROCKNIX boot partition. Nothing was changed.`
+- If the FAT label is not `REDIVIVA`, the repair stops with: `This card has no REDIVIVA boot partition. Nothing was changed.`
 
 ## Card layout
 
@@ -331,7 +326,7 @@ Offsets the code uses:
 | --- | --- | --- |
 | Bootloader | offset 8192 (8 KiB) | `dd bs=1K seek=8` in `mkimage` |
 | FAT partition | sector 32768, byte 16777216 (16 MiB) | `SYSTEM_PART_START=32768` |
-| FAT label | `ROCKNIX` | `DISTRO_BOOTLABEL` and `mformat -v` |
+| FAT label | `REDIVIVA` | The firmware label. The older `ROCKNIX` label from `DISTRO_BOOTLABEL` is not accepted. |
 | Partition table | MBR, first partition FAT32, boot flag set | `PARTITION_TABLE=msdos` and `scripts/mkimage` |
 | Boot file | `extlinux/extlinux.conf` | `mkimage_extlinux` |
 | Kernel line | `  fdt /dtb.img` | `fdt_type="fdt"` and `fdt="dtb.img"`. The letters `fdt` are lowercase in the built file. |
@@ -359,12 +354,12 @@ These are enforced in the core library, not only in the window. A caller that sk
 
 1. Never write a disk that is not removable. Removable means the Windows disk reports a USB interface, a removable media type, or a USBSTOR device id. A fixed disk is refused even if someone passes its path in.
 2. Never write the system disk. The system disk is the physical disk that contains the Windows directory. A removable system disk is still refused.
-3. Never write without an explicit confirmation that names that disk. The confirmation carries the disk path and the typed name. The typed name must equal the disk name. A confirmation for one disk cannot authorize another.
+3. Never write without an explicit confirmation for that disk. The confirmation carries the disk path and the phrase `yeah man, I wanna do it`. The phrase match ignores case and surrounding space. A confirmation for one disk cannot authorize another.
 4. A disk larger than 512 GB (512 × 1000³ bytes) also needs the large-disk flag from the extra checkbox. Without it the write is refused.
 5. The Windows backend locks and dismounts every volume on the disk before the first write byte, then opens the raw device. If a lock or dismount fails, nothing is written and the volumes are unlocked again.
-6. The raw write uses no system write cache (`FILE_FLAG_NO_BUFFERING` and `FILE_FLAG_WRITE_THROUGH`). Buffers handed to that handle are sector aligned.
+6. The raw write uses `FILE_FLAG_NO_BUFFERING` and does not set `FILE_FLAG_WRITE_THROUGH`. The image is written in 16 MiB sector-aligned chunks, with the next chunk decompressed while the current one is written. The file is flushed once at the end. A write that already covers whole sectors is not read back first.
 7. After a successful write the backend flushes, unlocks the volumes, and asks Windows to re-read the partition table.
-8. Apply and repair refuse a FAT filesystem whose volume label is not `ROCKNIX`, and refuse a first partition that does not start at byte 16777216. A card with a different layout is left untouched.
+8. Apply and repair refuse a FAT filesystem whose volume label is not `REDIVIVA`, and refuse a first partition that does not start at byte 16777216. A card with a different layout is left untouched.
 
 The disk list the window shows is already filtered by rules 1 and 2. Rules 1 through 4 run again at the start of Flash, Apply, and every repair write.
 
