@@ -54,4 +54,70 @@ public class MemoryApplyTests
         Assert.Equal(before, BootloaderRegion.ReadTrimmed(disk));
         Assert.False(card.Inspect().OverlayPresent);
     }
+
+    [Fact]
+    public void Reading_a_card_does_not_flush_the_disk()
+    {
+        using var disk = SyntheticCard.Create(MemoryKind.Ddr4, includeDtbImage: true);
+        var readOnly = new ReadOnlyView(disk);
+
+        using (var card = CardSession.Open(readOnly))
+        {
+            _ = card.Inspect();
+        }
+
+        Assert.Equal(0, readOnly.FlushCount);
+    }
+
+    /// <summary>A disk opened for reading. Flush is counted and must not be called.</summary>
+    private sealed class ReadOnlyView : Stream
+    {
+        private readonly Stream _inner;
+
+        public ReadOnlyView(Stream inner)
+        {
+            _inner = inner;
+        }
+
+        public int FlushCount { get; private set; }
+
+        public override bool CanRead => _inner.CanRead;
+
+        public override bool CanSeek => _inner.CanSeek;
+
+        public override bool CanWrite => false;
+
+        public override long Length => _inner.Length;
+
+        public override long Position
+        {
+            get => _inner.Position;
+            set => _inner.Position = value;
+        }
+
+        public override void Flush()
+        {
+            FlushCount++;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            return _inner.Read(buffer, offset, count);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            return _inner.Seek(offset, origin);
+        }
+
+        public override void SetLength(long value)
+        {
+            throw new NotSupportedException();
+        }
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            throw new NotSupportedException();
+        }
+    }
 }

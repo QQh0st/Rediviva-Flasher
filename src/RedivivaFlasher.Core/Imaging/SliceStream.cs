@@ -55,7 +55,12 @@ internal sealed class SliceStream : Stream
 
     public override void Flush()
     {
-        _parent.Flush();
+        // A read-only card must not flush the physical disk. Windows rejects
+        // FlushFileBuffers on a handle opened without write access.
+        if (_parent.CanWrite)
+        {
+            _parent.Flush();
+        }
     }
 
     public override int Read(byte[] buffer, int offset, int count)

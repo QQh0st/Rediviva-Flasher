@@ -21,13 +21,14 @@ internal sealed class RawDiskStream : Stream
 {
     private readonly SafeFileHandle _handle;
     private readonly int _sectorSize;
+    private readonly bool _writable;
     private long _position;
     private byte[]? _alignedStorage;
     private GCHandle _alignedPin;
     private IntPtr _aligned;
     private int _alignedCapacity;
 
-    public RawDiskStream(SafeFileHandle handle, int sectorSize, long length)
+    public RawDiskStream(SafeFileHandle handle, int sectorSize, long length, bool writable)
     {
         if (sectorSize <= 0 || (sectorSize & (sectorSize - 1)) != 0)
         {
@@ -36,6 +37,7 @@ internal sealed class RawDiskStream : Stream
 
         _handle = handle;
         _sectorSize = sectorSize;
+        _writable = writable;
         Length = length;
     }
 
@@ -43,7 +45,7 @@ internal sealed class RawDiskStream : Stream
 
     public override bool CanSeek => true;
 
-    public override bool CanWrite => true;
+    public override bool CanWrite => _writable;
 
     public override long Length { get; }
 
@@ -63,6 +65,13 @@ internal sealed class RawDiskStream : Stream
 
     public override void Flush()
     {
+        // FlushFileBuffers needs a writable handle. On a read-only open it
+        // returns Windows error 5, which was reported while only reading the card.
+        if (!_writable)
+        {
+            return;
+        }
+
         if (!NativeMethods.FlushFileBuffers(_handle))
         {
             throw Win32("Could not flush the disk.");
@@ -94,6 +103,7 @@ internal sealed class RawDiskStream : Stream
 
     public override void Write(byte[] buffer, int offset, int count)
     {
+        EnsureWritable();
         if (count == 0)
         {
             return;
@@ -121,6 +131,7 @@ internal sealed class RawDiskStream : Stream
 
     public override void Write(ReadOnlySpan<byte> buffer)
     {
+        EnsureWritable();
         if (buffer.Length == 0)
         {
             return;
@@ -164,6 +175,14 @@ internal sealed class RawDiskStream : Stream
         // The session owns the handle. It unlocks volumes and asks Windows
         // to re-read the partition table before it closes the handle.
         base.Dispose(disposing);
+    }
+
+    private void EnsureWritable()
+    {
+        if (!_writable)
+        {
+            throw new IOException("Writing the disk. This handle was opened for reading.");
+        }
     }
 
     private void WriteAligned(long offset, byte[] buffer, int bufferOffset, int count)

@@ -67,7 +67,7 @@ public sealed class WindowsDiskBackend : IDiskBackend
         {
             int sectorSize = ReadSectorSize(diskHandle);
             long length = ReadLength(diskHandle, current.SizeBytes);
-            var stream = new RawDiskStream(diskHandle, sectorSize, length);
+            var stream = new RawDiskStream(diskHandle, sectorSize, length, writable: false);
             return new WindowsDiskSession(stream, [], diskHandle, refreshPartitionTable: false);
         }
         catch
@@ -96,7 +96,7 @@ public sealed class WindowsDiskBackend : IDiskBackend
             {
                 int sectorSize = ReadSectorSize(diskHandle);
                 long length = ReadLength(diskHandle, current.SizeBytes);
-                var stream = new RawDiskStream(diskHandle, sectorSize, length);
+                var stream = new RawDiskStream(diskHandle, sectorSize, length, writable: true);
                 return new WindowsDiskSession(stream, volumes, diskHandle, refreshPartitionTable: true);
             }
             catch
@@ -160,6 +160,8 @@ public sealed class WindowsDiskBackend : IDiskBackend
 
     private static SafeFileHandle LockAndDismount(string volumePath)
     {
+        // Lock and dismount need write access on the volume. The read path
+        // does not open a volume handle, so it never issues these calls.
         var handle = NativeMethods.CreateFile(
             volumePath,
             NativeMethods.GenericRead | NativeMethods.GenericWrite,
@@ -337,13 +339,18 @@ public sealed class WindowsDiskBackend : IDiskBackend
                 return;
             }
 
-            try
+            // FlushFileBuffers needs write access. A read opened for the repair
+            // screen must not call it.
+            if (Stream.CanWrite)
             {
-                Stream.Flush();
-            }
-            catch (IOException)
-            {
-                // Still unlock. The caller already saw the write error.
+                try
+                {
+                    Stream.Flush();
+                }
+                catch (IOException)
+                {
+                    // Still unlock. The caller already saw the write error.
+                }
             }
 
             // Update the partition table while the disk handle is still open,
