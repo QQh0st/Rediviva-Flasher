@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RedivivaFlasher.Core/RedivivaFlasher.Core.csproj" />
+    <Project Path="src/RedivivaFlasher/RedivivaFlasher.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RedivivaFlasher.Core.Tests/RedivivaFlasher.Core.Tests.csproj" />
+  </Folder>
+</Solution>

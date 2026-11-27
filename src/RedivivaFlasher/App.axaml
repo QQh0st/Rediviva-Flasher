@@ -1,0 +1,47 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="RedivivaFlasher.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="Background" Value="#2B2A28" />
+      <Setter Property="Foreground" Value="#F4EBDD" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="#F4EBDD" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="Foreground" Value="#D8BC7E" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="Foreground" Value="#D8BC7E" />
+    </Style>
+    <Style Selector="RadioButton">
+      <Setter Property="Foreground" Value="#D8BC7E" />
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="#D8BC7E" />
+    </Style>
+    <Style Selector="TabItem">
+      <Setter Property="Foreground" Value="#D8BC7E" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Foreground" Value="#F4EBDD" />
+      <Setter Property="Background" Value="#3A3835" />
+      <Setter Property="BorderBrush" Value="#D8BC7E" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Foreground" Value="#F4EBDD" />
+      <Setter Property="Background" Value="#3A3835" />
+      <Setter Property="BorderBrush" Value="#D8BC7E" />
+    </Style>
+    <Style Selector="ListBox">
+      <Setter Property="Background" Value="#2B2A28" />
+      <Setter Property="Foreground" Value="#F4EBDD" />
+    </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="Foreground" Value="#D8BC7E" />
+    </Style>
+  </Application.Styles>
+</Application>
