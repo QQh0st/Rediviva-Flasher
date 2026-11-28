@@ -30,11 +30,11 @@ public static class CardReadout
             return "dtb.img: missing";
         }
 
-        if (string.IsNullOrEmpty(state.MatchedDtbFile))
+        if (state.MatchedDtbFiles.Count == 0)
         {
             return "dtb.img: not matched";
         }
 
-        return "dtb.img: " + state.MatchedDtbFile;
+        return "dtb.img: " + string.Join(", ", state.MatchedDtbFiles);
     }
 }

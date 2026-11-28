@@ -11,8 +11,8 @@ using RedivivaFlasher.Core.Imaging;
 namespace RedivivaFlasher;
 
 /// <summary>
-/// The "It didn't boot" tab. It changes the bootloader, the overlay line, or
-/// dtb.img. It does not write the image again.
+/// The "It didn't boot" tab. It changes the bootloader, the overlay line,
+/// dtb.img, or the memory and the screen together. It does not write the image again.
 /// </summary>
 internal enum RepairSymptom
 {
@@ -217,6 +217,7 @@ public sealed partial class MainViewModel
 
             _repairDisk = value;
             _repairLargeConfirmed = false;
+            SwitchStatus = "";
             OnChanged();
             OnChanged(nameof(RepairLargeConfirmed));
             OnChanged(nameof(ShowRepairLarge));
@@ -244,6 +245,7 @@ public sealed partial class MainViewModel
             if (SetField(ref _repairLargeConfirmed, value))
             {
                 RepairCommand.RaiseCanExecute();
+                SwitchCommand.RaiseCanExecute();
             }
         }
     }
@@ -404,6 +406,7 @@ public sealed partial class MainViewModel
         OnChanged(nameof(RepairImageIsDdr3));
         OnChanged(nameof(RepairImageIsDdr4));
         RepairCommand.RaiseCanExecute();
+        SwitchCommand.RaiseCanExecute();
     }
 
     private void NameRepairImage(MemoryKind kind)
@@ -545,6 +548,7 @@ public sealed partial class MainViewModel
         _repairHasBootloaderDirectory = false;
         _repairReadFinished = false;
         _repairDetectedName = null;
+        PauseDeviceSwitch();
 
         try
         {
@@ -571,6 +575,7 @@ public sealed partial class MainViewModel
             OnChanged(nameof(ShowRepairImageFallback));
             NoteIfAlreadyApplied(fromChoice: false);
             RepairCommand.RaiseCanExecute();
+            LoadDeviceSwitch(state);
         }
         catch (CardException)
         {
@@ -583,6 +588,7 @@ public sealed partial class MainViewModel
             ReadoutOverlay = "";
             ReadoutDtb = "";
             OnChanged(nameof(HasReadout));
+            HideDeviceSwitch();
             NoteIfAlreadyApplied(fromChoice: false);
         }
         catch (Exception ex)
@@ -596,6 +602,7 @@ public sealed partial class MainViewModel
             ReadoutOverlay = "";
             ReadoutDtb = "";
             OnChanged(nameof(HasReadout));
+            HideDeviceSwitch();
             NoteIfAlreadyApplied(fromChoice: false);
         }
     }
@@ -616,6 +623,8 @@ public sealed partial class MainViewModel
         OnChanged(nameof(HasReadout));
         OnChanged(nameof(ShowRepairMemoryChoice));
         OnChanged(nameof(ShowRepairImageFallback));
+        HideDeviceSwitch();
+        SwitchStatus = "";
     }
 
     private bool CanRepair()
@@ -674,29 +683,7 @@ public sealed partial class MainViewModel
                 using var card = CardSession.Open(session.Stream);
                 if (symptom == RepairSymptom.NoPower)
                 {
-                    if (!card.HasBootEntry())
-                    {
-                        throw new CardException(
-                            CardProblem.BootEntryMissing,
-                            "The boot partition has no extlinux/extlinux.conf.");
-                    }
-
-                    if (card.HasBootloaderDirectory())
-                    {
-                        card.ApplyMemory(memory);
-                        return;
-                    }
-
-                    if (bootloader is null)
-                    {
-                        throw new CardException(
-                            CardProblem.BootloaderMissing,
-                            "This card has no bootloader folder. Choose an image file.");
-                    }
-
-                    card.WriteBootloader(bootloader);
-                    card.SetOverlay(memory == MemoryKind.Ddr3);
-                    card.VerifyMemory(memory, bootloader);
+                    ApplyChosenMemory(card, memory, bootloader);
                     return;
                 }
 
@@ -734,6 +721,43 @@ public sealed partial class MainViewModel
         }
 
         await ReadRepairCardAsync().ConfigureAwait(true);
+    }
+
+    private bool CanChooseRepairImage()
+    {
+        return !IsWriting && (IsSymptomNoPower || ShowSwitchImageFallback);
+    }
+
+    /// <summary>
+    /// The memory half of a repair. A card with a bootloader folder is switched
+    /// from those files. An older card uses the image file the user named.
+    /// dtb.img is not touched.
+    /// </summary>
+    private static void ApplyChosenMemory(CardSession card, MemoryKind memory, byte[]? bootloader)
+    {
+        if (!card.HasBootEntry())
+        {
+            throw new CardException(
+                CardProblem.BootEntryMissing,
+                "The boot partition has no extlinux/extlinux.conf.");
+        }
+
+        if (card.HasBootloaderDirectory())
+        {
+            card.ApplyMemory(memory);
+            return;
+        }
+
+        if (bootloader is null)
+        {
+            throw new CardException(
+                CardProblem.BootloaderMissing,
+                "This card has no bootloader folder. Choose an image file.");
+        }
+
+        card.WriteBootloader(bootloader);
+        card.SetOverlay(memory == MemoryKind.Ddr3);
+        card.VerifyMemory(memory, bootloader);
     }
 
     private static string RepairStep(RepairSymptom symptom)

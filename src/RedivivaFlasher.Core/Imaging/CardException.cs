@@ -25,7 +25,10 @@ public enum CardProblem
     BootloaderMismatch,
 
     /// <summary>The overlay line read back does not match the memory the user picked.</summary>
-    OverlayMismatch
+    OverlayMismatch,
+
+    /// <summary>dtb.img read back after the copy does not match the device tree that was written.</summary>
+    DeviceTreeMismatch
 }
 
 /// <summary>A card operation stopped before it changed the card, unless the message says otherwise.</summary>

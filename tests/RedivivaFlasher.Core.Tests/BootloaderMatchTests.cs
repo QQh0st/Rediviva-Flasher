@@ -40,7 +40,7 @@ public class BootloaderMatchTests
         Assert.Equal(Hashing.Sha256(ddr3), match.Sha256);
         Assert.Equal(
             "Bootloader: DDR3 (" + match.Sha256 + ")",
-            CardReadout.Bootloader(new CardState(match.Name, match.Sha256, match.Matched, false, true, null)));
+            CardReadout.Bootloader(new CardState(match.Name, match.Sha256, match.Matched, false, true, [], [])));
     }
 
     [Fact]

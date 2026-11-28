@@ -66,8 +66,9 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         ApplyCommand = new AsyncRelayCommand(ApplyAsync, CanApply);
         StartOverCommand = new RelayCommand(StartOver, () => IsDoneStep && !IsWriting);
         RepairRefreshCommand = new RelayCommand(RefreshRepairDisks, () => !IsWriting);
-        RepairChooseImageCommand = new AsyncRelayCommand(ChooseRepairImageAsync, () => IsSymptomNoPower && !IsWriting);
+        RepairChooseImageCommand = new AsyncRelayCommand(ChooseRepairImageAsync, CanChooseRepairImage);
         RepairCommand = new AsyncRelayCommand(RepairAsync, CanRepair);
+        SwitchCommand = new AsyncRelayCommand(SwitchAsync, CanSwitch);
 
         LoadCatalog();
     }
@@ -94,6 +95,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     public RelayCommand RepairRefreshCommand { get; }
     public AsyncRelayCommand RepairChooseImageCommand { get; }
     public AsyncRelayCommand RepairCommand { get; }
+    public AsyncRelayCommand SwitchCommand { get; }
 
     public IReadOnlyList<DeviceModel> Models { get; private set; } = [];
 
@@ -960,6 +962,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         EraseCommand.RaiseCanExecute();
         ApplyCommand.RaiseCanExecute();
         StartOverCommand.RaiseCanExecute();
+        SwitchCommand.RaiseCanExecute();
     }
 }
 

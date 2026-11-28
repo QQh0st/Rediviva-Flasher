@@ -34,7 +34,9 @@ internal static class SyntheticCard
         bool includeDtbImage = false,
         string label = "REDIVIVA",
         uint startLba = 32768,
-        bool includeBootloaders = true)
+        bool includeBootloaders = true,
+        byte[]? dtbImage = null,
+        (string Name, byte[] Data)[]? deviceTrees = null)
     {
         long size = (startLba * 512L) + (FatSectors * 512L);
         var disk = new MemoryStream(new byte[size]);
@@ -59,8 +61,15 @@ internal static class SyntheticCard
                 WriteFile(fat, @"bootloader\" + ImageLayout.Ddr3BootloaderFileName, Ddr3Bootloader);
                 WriteFile(fat, @"bootloader\" + ImageLayout.Ddr4BootloaderFileName, Ddr4Bootloader);
             }
-            WriteFile(fat, @"device_trees\" + ProDtbName, ProDtb);
-            WriteFile(fat, @"device_trees\" + HDtbName, HDtb);
+            var trees = deviceTrees ??
+            [
+                (ProDtbName, ProDtb),
+                (HDtbName, HDtb)
+            ];
+            foreach (var tree in trees)
+            {
+                WriteFile(fat, @"device_trees\" + tree.Name, tree.Data);
+            }
 
             string extlinux = """
                 LABEL ROCKNIX
@@ -78,7 +87,7 @@ internal static class SyntheticCard
 
             if (includeDtbImage)
             {
-                WriteFile(fat, "dtb.img", ProDtb);
+                WriteFile(fat, "dtb.img", dtbImage ?? ProDtb);
             }
         }
 

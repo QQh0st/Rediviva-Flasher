@@ -31,7 +31,7 @@ The window opens on the flash wizard. Two tabs sit at the top for the whole sess
 - `Flash a card`
 - `It didn't boot`
 
-**[inferred]** The short line under the title, on every screen: `Version 0.3. Windows. For 640×480 H700 handhelds.`
+**[inferred]** The short line under the title, on every screen: `Version 0.4. Windows. For 640×480 H700 handhelds.`
 
 **[inferred]** If the process is not elevated, a banner stays visible: `This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.` The flash and repair buttons stay disabled until the program is elevated. The app manifest asks for elevation, so a normal double-click should already be elevated.
 
@@ -252,13 +252,13 @@ This tab repairs a card that was already flashed. It does not write the image ag
 
 Heading: `It didn't boot`
 
-Intro: `This changes a card you already flashed. It does not write the image again. Pick what you saw, then pick the card.`
+Intro: `This changes a card you already flashed. It does not write the image again. Pick what you saw, then pick the card. To move the card to another handheld, set the memory and the screen.`
 
 A readout under the intro, `What this card has now`, is filled after the user picks a card and the program can read it:
 
 - `Bootloader: DDR3 ({sha256})` or `Bootloader: DDR4 ({sha256})` or `Bootloader: not matched ({sha256})`
 - `DDR3 overlay line: present` or `DDR3 overlay line: absent`
-- `dtb.img: {device tree file name}` or `dtb.img: not matched` or `dtb.img: missing`
+- `dtb.img: {device tree file name}` or `dtb.img: not matched` or `dtb.img: missing`. When more than one file in `device_trees` has the same bytes, the line names each of them, separated by a comma and a space: `dtb.img: a.dtb, b.dtb`. An unmatched `dtb.img` does not block a repair.
 
 The bootloader line compares the bytes at offset 8192 with both files in the card's `bootloader/` directory, `H700_DDR3_u-boot-sunxi-with-spl.bin` and `H700_DDR4_u-boot-sunxi-with-spl.bin`. The read is whole 512-byte sectors, then cut to that file's length. Trailing `0x00` bytes inside the file count. A bootloader already seen this session is compared the same way. The longest file that matches wins. When neither file matches, the line is `not matched` plus the hash of the zero-trimmed gap from 8 KiB up to the FAT partition. See Card layout.
 
@@ -310,12 +310,45 @@ Button: `Copy the {model} device tree onto {disk model} ({size})`. No confirm ph
 
 Success: `dtb.img was replaced. Put the card back in the handheld.`
 
+### Move the card to another handheld
+
+**[inferred]** This block sits under the card list once the card has been read. It is how one Rediviva card moves to a different H700 handheld. The three symptoms above stay as they are.
+
+Heading: `Move this card to another handheld`
+
+Body: `Pick the memory, the screen, or both.`
+
+Memory choices are the same radios as symptom A: `Which memory should this card use?`, then `LPDDR3/DDR3` and `DDR4`. After a successful read they start on the memory the bootloader matched. An unmatched bootloader starts with neither selected.
+
+The handhelds are a list, because a card carries every tree. The rows are built from the files in that card's `device_trees/` directory. `devices.json` supplies the model name and the panel name when it lists the file. A file with no entry is a row whose label is the file name, with that same name as its only panel. Panels are radio buttons: `Which panel?` A matching panel starts selected. Picking a different handheld selects its matching panel when the card's `dtb.img` is one of that handheld's files, and the first panel otherwise.
+
+A card with no `bootloader/` directory, and a memory choice that differs from the card, asks for an image file the same way symptom A does. The question is not repeated when symptom A is already showing it.
+
+The button writes only what differs. Its label:
+
+- Memory and screen: `Set {memory} and the {handheld, panel} screen on {disk model} ({size})`
+- Memory only: `Switch the memory on {disk model} ({size})`
+- Screen only: `Copy the {handheld, panel} device tree onto {disk model} ({size})`
+- Nothing differs yet: `Set the memory and the screen on {disk model} ({size})`
+
+`{memory}` is `LPDDR3/DDR3` or `DDR4`. `{handheld, panel}` is the model name and the panel name. When those two labels are the same file name, the label is the file name once.
+
+The button is enabled when a disk is selected and at least one choice differs from the card. A disk larger than 512 GB still needs the checkbox. There is no confirm phrase. An unmatched bootloader or an unmatched `dtb.img` does not disable it once a differing choice is picked. A card with no bootloader folder cannot change memory until an image file is chosen. That does not block a screen-only change.
+
+When the picked memory and screen are already on the card, the button stays disabled and the line under it says `This card already has this memory and screen.` Memory alone, when that is all that is picked and it already matches, says `This card already has this memory.` Screen alone says `This card already has this screen.`
+
+Memory is written first, by the same steps as symptom A, and checked before the screen is touched. The screen copies the chosen `device_trees` file onto `dtb.img` through the FAT volume, flushes, then reads `dtb.img` back. The repair fails if that SHA-256 does not match the source file. The failure says `Checking dtb.img. The file read back does not match {file}.` If the memory step already succeeded, the line starts with `The memory was switched.`
+
+A screen-only change does not write the bootloader or the `FDTOVERLAYS` line. A memory-only change does not write `dtb.img`.
+
+Success when both changed: `The memory and the screen were set. Put the card back in the handheld.` Memory only uses the symptom A success line. Screen only: `dtb.img was replaced. Put the card back in the handheld.`
+
 ### Repair rules that apply to every symptom
 
 - The card list is removable disks only, with the same 512 GB extra confirmation.
 - A repair does not ask for the confirm phrase. The phrase stays on the flash tab, which erases the card.
 - Volumes are locked and dismounted before the write, the same as a flash.
-- A repair writes only the bootloader region, `extlinux/extlinux.conf`, or `dtb.img`, depending on the symptom. It does not decompress an image onto the card.
+- A repair writes only the bootloader region, `extlinux/extlinux.conf`, or `dtb.img`, depending on the symptom. Moving a card can write the memory files and `dtb.img` in one pass, memory first. It does not decompress an image onto the card.
 - If the FAT label is not `REDIVIVA`, the repair stops with: `This card has no REDIVIVA boot partition. Nothing was changed.`
 
 ## Card layout
@@ -342,7 +375,7 @@ Bootloader length. The image file is created from zeros, and the bootloader is w
 
 When a new bootloader is shorter than the bytes it replaces, the writer zeros the leftover tail up to the old trimmed length, and never writes at or past the FAT partition.
 
-`dtb.img` is a byte copy of the chosen `device_trees/*.dtb`. Detection hashes `dtb.img` and each file in `device_trees` and reports the file with the same SHA-256. If `dtb.img` is missing, detection says so. U-Boot will not boot that card.
+`dtb.img` is a byte copy of the chosen `device_trees/*.dtb`. Detection hashes `dtb.img` and each file in `device_trees` and reports every file with the same SHA-256. Two files with the same bytes are both the current screen. If `dtb.img` is missing, detection says so. U-Boot will not boot that card. A repair copy flushes the FAT volume and reads `dtb.img` back. The SHA-256 of that read has to match the source file.
 
 The second partition is ext4, label `STORAGE`, and is not mounted or edited by this version.
 
