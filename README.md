@@ -4,13 +4,26 @@ Rediviva Flasher writes a Rediviva image to an SD card and finishes the step tha
 
 A fresh card does not boot until `dtb.img` is on the FAT boot partition. The program flashes the `.img.gz` file, reads the card back, then copies the device tree for the model and panel you chose and makes the bootloader match the DDR3 overlay line. The memory step of the wizard decides LPDDR3/DDR3 or DDR4. The image file name is not used.
 
-If the handheld does not boot, the **It didn't boot** tab can change those boot files without writing the image again.
+If the handheld does not boot, the **It didn't boot** tab can change those boot files without writing the image again. The same tab can move one card to another H700 handheld by setting the memory and the screen together.
 
 - No power light, or nothing at all: pick LPDDR3/DDR3 or DDR4. The bootloader file already on the card is written to 8 KiB. An image file is used only when the card has no `bootloader` folder.
 - Power light on, but the screen is black or garbled: copy the other panel's device tree.
 - Buttons wrong: copy the device tree of the model that shares a board with this one.
+- Another handheld: set the memory and the screen. The button writes only what differs from the card.
 
-It is a Windows x64 program for 640×480 Allwinner H700 handhelds. The screen text is written out in [docs/DESIGN.md](docs/DESIGN.md). Version 0.3. One image is flashed. The memory step copies `bootloader/H700_DDR3_u-boot-sunxi-with-spl.bin` or `bootloader/H700_DDR4_u-boot-sunxi-with-spl.bin` from the card to offset 8 KiB and sets the overlay line to match.
+It is a Windows x64 program for 640×480 Allwinner H700 handhelds. The screen text is written out in [docs/DESIGN.md](docs/DESIGN.md). Version 0.4. One image is flashed. The memory step copies `bootloader/H700_DDR3_u-boot-sunxi-with-spl.bin` or `bootloader/H700_DDR4_u-boot-sunxi-with-spl.bin` from the card to offset 8 KiB and sets the overlay line to match.
+
+## One card, another handheld
+
+The memory and the screen are different files. The bootloader at 8 KiB and the DDR3 overlay line have to match the handheld's memory. `dtb.img` on the REDIVIVA partition has to be that handheld's device tree. A card can power on with the right memory and still show a blank screen when `dtb.img` is left over from another model.
+
+Pick the card, then pick the memory and the screen. The choices come from that card's `device_trees/` folder. A name and panel in `devices.json` are shown when the file is listed there. Any other file is shown by its file name. Device trees change between releases, so this program does not keep its own list or its own hashes.
+
+The button writes only what differs, memory first. That step is the same memory switch as above: the bootloader at 8 KiB, then the DDR3 `FDTOVERLAYS` line. The screen step copies the chosen file onto `dtb.img`, flushes, and reads `dtb.img` back. The copy fails if that SHA-256 does not match the source file. A screen-only change does not touch the bootloader or the overlay line. A memory-only change does not touch `dtb.img`.
+
+If `dtb.img` matches none of the files, the readout says `not matched`. That does not block the repair. If the card already matches the memory and the screen you picked, the window says so. The repair does not ask for the confirm phrase. A disk larger than 512 GB still needs the extra checkbox.
+
+The tree has to already be on the card. This step does not flash a new image. Software still cannot tell the paired models apart. Use the name on the case.
 
 ## Safety
 
@@ -64,6 +77,7 @@ Host tests do not boot a handheld. These still need a Windows run.
 - Flash with LPDDR3/DDR3 picked, then boot an RG35XX SP.
 - Flash with DDR4 picked, then boot an RG35XX Pro.
 - Repair switches memory both ways with no confirm phrase and no image file, on a card that has a `bootloader` folder.
+- Move a card to another handheld: memory only, screen only, and both. A screen-only change leaves the bootloader alone.
 - The done screen and the other steps show each sentence on its own line, with no heading drawn over the line above it.
 
 ## devices.json

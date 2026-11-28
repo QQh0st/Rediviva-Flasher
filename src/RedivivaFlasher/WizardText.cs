@@ -10,7 +10,7 @@ namespace RedivivaFlasher;
 public static class WizardText
 {
     public const string WindowTitle = "Rediviva Flasher";
-    public const string VersionLine = "Version 0.3. Windows. For 640×480 H700 handhelds.";
+    public const string VersionLine = "Version 0.4. Windows. For 640×480 H700 handhelds.";
     public const string AdminBanner =
         "This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.";
     public const string FlashTab = "Flash a card";
@@ -101,7 +101,14 @@ public static class WizardText
 
     public const string RepairHeading = "It didn't boot";
     public const string RepairIntro =
-        "This changes a card you already flashed. It does not write the image again. Pick what you saw, then pick the card.";
+        "This changes a card you already flashed. It does not write the image again. Pick what you saw, then pick the card. To move the card to another handheld, set the memory and the screen.";
+
+    public const string SwitchHeading = "Move this card to another handheld";
+    public const string SwitchBody = "Pick the memory, the screen, or both.";
+    public const string SwitchDevice = "Which handheld should this card boot?";
+    public const string SwitchPanel = "Which panel?";
+    public const string SwitchBothDone = "The memory and the screen were set. Put the card back in the handheld.";
+    public const string SwitchScreenDone = "dtb.img was replaced. Put the card back in the handheld.";
 
     public static string Sha256Line(string hex) => "SHA-256: " + hex;
 
@@ -144,6 +151,15 @@ public static class WizardText
     public const string RepairModelDone = "dtb.img was replaced. Put the card back in the handheld.";
 
     public static string SwitchMemory(string name, string size) => "Switch the memory on " + name + " (" + size + ")";
+
+    public static string SetCard(string name, string size) =>
+        "Set the memory and the screen on " + name + " (" + size + ")";
+
+    public static string SetMemoryAndScreen(string memory, string screen, string name, string size) =>
+        "Set " + memory + " and the " + screen + " screen on " + name + " (" + size + ")";
+
+    public static string CopyScreen(string screen, string name, string size) =>
+        "Copy the " + screen + " device tree onto " + name + " (" + size + ")";
 
     public static string CopyPanel(string panel, string name, string size) =>
         "Copy the " + panel + " device tree onto " + name + " (" + size + ")";

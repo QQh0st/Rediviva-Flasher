@@ -5,7 +5,9 @@ namespace RedivivaFlasher.Core.Imaging;
 
 /// <summary>
 /// What a card has at 8 KiB, in extlinux.conf, and in dtb.img.
-/// <see cref="MatchedDtbFile"/> is the device_trees file whose bytes equal dtb.img.
+/// <see cref="MatchedDtbFiles"/> is every device_trees file whose bytes equal
+/// dtb.img. More than one name means those files have the same hash.
+/// <see cref="DeviceTreeFiles"/> is every file in that directory.
 /// </summary>
 public sealed record CardState(
     string? BootloaderName,
@@ -13,4 +15,5 @@ public sealed record CardState(
     bool BootloaderMatched,
     bool OverlayPresent,
     bool DtbImageMissing,
-    string? MatchedDtbFile);
+    IReadOnlyList<string> MatchedDtbFiles,
+    IReadOnlyList<string> DeviceTreeFiles);

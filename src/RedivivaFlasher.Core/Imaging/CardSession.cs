@@ -75,8 +75,8 @@ public sealed class CardSession : IDisposable
     /// <summary>
     /// Writes the bootloader for <paramref name="memory"/> from the card's own
     /// bootloader directory, sets the overlay line to match, copies
-    /// <paramref name="dtbFileName"/> to dtb.img, then reads the bootloader and
-    /// the overlay line back. The files are checked before the first change.
+    /// <paramref name="dtbFileName"/> to dtb.img, then reads the bootloader,
+    /// the overlay line, and dtb.img back. The files are checked before the first change.
     /// </summary>
     public void Apply(MemoryKind memory, string dtbFileName)
     {
@@ -100,6 +100,24 @@ public sealed class CardSession : IDisposable
         WriteBootloader(bootloader);
         SetOverlay(memory == MemoryKind.Ddr3);
         VerifyMemory(memory, bootloader);
+    }
+
+    /// <summary>
+    /// Changes the memory, the screen, or both. Null memory leaves the bootloader
+    /// and the overlay line alone. A null or empty device tree leaves dtb.img alone.
+    /// Memory is written and checked first. The screen copy is checked after that.
+    /// </summary>
+    public void ApplySwitch(MemoryKind? memory, string? dtbFileName)
+    {
+        if (memory is not null)
+        {
+            ApplyMemory(memory.Value);
+        }
+
+        if (!string.IsNullOrEmpty(dtbFileName))
+        {
+            CopyDtb(dtbFileName);
+        }
     }
 
     /// <summary>The bootloader file for <paramref name="memory"/> on the FAT partition.</summary>
@@ -179,13 +197,43 @@ public sealed class CardSession : IDisposable
         WriteText(ImageLayout.ExtlinuxPath, updated);
     }
 
+    /// <summary>
+    /// Copies <paramref name="dtbFileName"/> onto dtb.img through the FAT volume,
+    /// flushes, then reads dtb.img back. The read-back SHA-256 has to match the
+    /// source file. A mismatch throws <see cref="CardProblem.DeviceTreeMismatch"/>.
+    /// </summary>
     public void CopyDtb(string dtbFileName)
     {
         ThrowIfDisposed();
         EnsureDeviceTree(dtbFileName);
-        string source = DeviceTreePath(dtbFileName);
-        var bytes = ReadFile(source);
-        WriteFile(ImageLayout.DtbImagePath, bytes);
+        var source = ReadFile(DeviceTreePath(dtbFileName));
+        string sourceHash = Hashing.Sha256(source);
+        WriteFile(ImageLayout.DtbImagePath, source);
+        // The read-back opens the FAT volume again, so this flush has to land
+        // before that read. A cached write would hide a short copy.
+        _partition.Flush();
+        byte[] readBack;
+        try
+        {
+            readBack = ReadCommittedDtb();
+        }
+        catch (CardException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            throw new CardException(
+                CardProblem.DeviceTreeMismatch,
+                "Checking dtb.img. The file could not be read back. " + ex.Message);
+        }
+
+        if (!string.Equals(Hashing.Sha256(readBack), sourceHash, StringComparison.Ordinal))
+        {
+            throw new CardException(
+                CardProblem.DeviceTreeMismatch,
+                "Checking dtb.img. The file read back does not match " + dtbFileName + ".");
+        }
     }
 
     public CardState Inspect(IReadOnlyList<BootloaderReference>? references = null)
@@ -208,11 +256,10 @@ public sealed class CardSession : IDisposable
         }
 
         bool dtbMissing = !_fat.FileExists(ToFat(ImageLayout.DtbImagePath));
-        string? matched = null;
-        if (!dtbMissing)
-        {
-            matched = MatchDtb(ReadFile(ImageLayout.DtbImagePath));
-        }
+        var files = ListDeviceTreeFiles();
+        IReadOnlyList<string> matched = dtbMissing
+            ? []
+            : MatchDeviceTrees(ReadFile(ImageLayout.DtbImagePath), files);
 
         return new CardState(
             match.Name,
@@ -220,7 +267,8 @@ public sealed class CardSession : IDisposable
             match.Matched,
             overlay,
             dtbMissing,
-            matched);
+            matched,
+            files);
     }
 
     public void Dispose()
@@ -263,25 +311,68 @@ public sealed class CardSession : IDisposable
         }
     }
 
-    private string? MatchDtb(byte[] dtbImage)
+    private List<string> ListDeviceTreeFiles()
     {
-        string wanted = Hashing.Sha256(dtbImage);
+        var names = new List<string>();
         string directory = ToFat(ImageLayout.DeviceTreeDirectory);
         if (!_fat.DirectoryExists(directory))
         {
-            return null;
+            return names;
         }
 
         foreach (var path in _fat.GetFiles(directory))
         {
-            var bytes = ReadFile(path);
-            if (Hashing.Sha256(bytes) == wanted)
+            string name = Path.GetFileName(path.Replace('\\', '/'));
+            if (name.Length == 0 || name == "." || name == "..")
             {
-                return Path.GetFileName(path.Replace('\\', '/'));
+                continue;
+            }
+
+            names.Add(name);
+        }
+
+        names.Sort(StringComparer.Ordinal);
+        return names;
+    }
+
+    /// <summary>
+    /// Every file in <paramref name="files"/> whose bytes equal <paramref name="dtbImage"/>.
+    /// The names stay in the order of <paramref name="files"/>, which is sorted.
+    /// </summary>
+    private List<string> MatchDeviceTrees(byte[] dtbImage, IReadOnlyList<string> files)
+    {
+        string wanted = Hashing.Sha256(dtbImage);
+        var matched = new List<string>();
+        foreach (var file in files)
+        {
+            if (Hashing.Sha256(ReadFile(DeviceTreePath(file))) == wanted)
+            {
+                matched.Add(file);
             }
         }
 
-        return null;
+        return matched;
+    }
+
+    /// <summary>
+    /// dtb.img as a newly opened FAT volume sees it, after the copy was flushed.
+    /// </summary>
+    private byte[] ReadCommittedDtb()
+    {
+        using var slice = new SliceStream(_disk, ImageLayout.FatPartitionOffset, _partition.Length);
+        using var fat = new FatFileSystem(slice, Ownership.None);
+        string path = ToFat(ImageLayout.DtbImagePath);
+        if (!fat.FileExists(path))
+        {
+            throw new CardException(
+                CardProblem.DeviceTreeMismatch,
+                "Checking dtb.img. The file was not on the card after the copy.");
+        }
+
+        using var stream = fat.OpenFile(path, FileMode.Open, FileAccess.Read);
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
     }
 
     private static string DeviceTreePath(string fileName)
@@ -332,6 +423,7 @@ public sealed class CardSession : IDisposable
     {
         using var stream = _fat.OpenFile(ToFat(logicalPath), FileMode.Create, FileAccess.ReadWrite);
         stream.Write(data);
+        stream.Flush();
     }
 
     private void WriteText(string logicalPath, string text)

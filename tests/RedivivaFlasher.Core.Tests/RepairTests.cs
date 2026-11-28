@@ -66,7 +66,7 @@ public class RepairTests
         Assert.Equal("DDR3", state.BootloaderName);
         Assert.True(state.BootloaderMatched);
         Assert.True(state.OverlayPresent);
-        Assert.Equal(SyntheticCard.ProDtbName, state.MatchedDtbFile);
+        Assert.Equal(SyntheticCard.ProDtbName, Assert.Single(state.MatchedDtbFiles));
         Assert.Equal("Bootloader: DDR3 (" + state.BootloaderSha256 + ")", CardReadout.Bootloader(state));
         Assert.Equal("DDR3 overlay line: present", CardReadout.Overlay(state));
         Assert.Equal("dtb.img: " + SyntheticCard.ProDtbName, CardReadout.Dtb(state));

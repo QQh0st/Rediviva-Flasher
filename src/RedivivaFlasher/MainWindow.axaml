@@ -291,7 +291,43 @@
                         IsVisible="{Binding ShowRepairLarge}" />
             </StackPanel>
 
+            <StackPanel Spacing="8" IsVisible="{Binding ShowDeviceSwitch}">
+              <TextBlock Classes="heading" Text="{x:Static local:WizardText.SwitchHeading}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.SwitchBody}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairMemoryChoice}" />
+              <RadioButton GroupName="switchmemory" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding SwitchIsDdr3, Mode=TwoWay}" />
+              <RadioButton GroupName="switchmemory" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding SwitchIsDdr4, Mode=TwoWay}" />
+
+              <StackPanel Spacing="8" IsVisible="{Binding ShowSwitchImageFallback}">
+                <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairNoBootloaderFolder}" />
+                <Button Content="{x:Static local:WizardText.RepairChooseImage}" Command="{Binding RepairChooseImageCommand}" IsDefault="False" HorizontalAlignment="Left" />
+                <TextBlock Classes="body" Text="{Binding RepairImagePath}" />
+              </StackPanel>
+
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.SwitchDevice}" />
+              <ListBox ItemsSource="{Binding SwitchDevices}" SelectedItem="{Binding SwitchSelectedDevice}" MaxHeight="220">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="devices:ScreenDevice">
+                    <TextBlock Text="{Binding DisplayName}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.SwitchPanel}" IsVisible="{Binding ShowSwitchPanels}" />
+              <ItemsControl ItemsSource="{Binding SwitchPanels}" IsVisible="{Binding ShowSwitchPanels}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:SwitchPanelChoice">
+                    <RadioButton GroupName="switchpanel" Content="{Binding DisplayName}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <TextBlock Classes="body" Text="{Binding SwitchNote}" IsVisible="{Binding HasSwitchNote}" />
+              <Button Content="{Binding SwitchButton}" Command="{Binding SwitchCommand}" IsDefault="False" HorizontalAlignment="Left" />
+            </StackPanel>
+
             <Button Content="{Binding RepairButton}" Command="{Binding RepairCommand}" IsVisible="{Binding ShowRepairButton}" IsDefault="False" HorizontalAlignment="Left" />
+            <TextBlock Classes="body" Text="{Binding SwitchStatus}" />
             <TextBlock Classes="body" Text="{Binding RepairStatus}" />
           </StackPanel>
         </ScrollViewer>

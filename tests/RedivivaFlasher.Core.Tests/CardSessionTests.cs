@@ -20,7 +20,7 @@ public class CardSessionTests
         Assert.Equal(Hashing.Sha256(SyntheticCard.Ddr4Bootloader), state.BootloaderSha256);
         Assert.False(state.OverlayPresent);
         Assert.True(state.DtbImageMissing);
-        Assert.Null(state.MatchedDtbFile);
+        Assert.Empty(state.MatchedDtbFiles);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class CardSessionTests
         Assert.Equal("DDR3", state.BootloaderName);
         Assert.True(state.OverlayPresent);
         Assert.False(state.DtbImageMissing);
-        Assert.Equal(SyntheticCard.ProDtbName, state.MatchedDtbFile);
+        Assert.Equal(SyntheticCard.ProDtbName, Assert.Single(state.MatchedDtbFiles));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class CardSessionTests
         var state = card.Inspect(References());
         Assert.Equal("DDR4", state.BootloaderName);
         Assert.False(state.OverlayPresent);
-        Assert.Equal(SyntheticCard.HDtbName, state.MatchedDtbFile);
+        Assert.Equal(SyntheticCard.HDtbName, Assert.Single(state.MatchedDtbFiles));
     }
 
     [Fact]
