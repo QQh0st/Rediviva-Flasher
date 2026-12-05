@@ -465,19 +465,15 @@ public sealed partial class MainViewModel
     {
         try
         {
-            if (!_memoryChosen)
-            {
-                return;
-            }
-
-            var kind = _memory;
+            // The published image is a DDR4 build. The bytes at 8 KiB stay DDR4
+            // when the wizard later writes the DDR3 bootloader from the card.
             var bytes = await Task.Run(() => ImageBootloader.Read(path)).ConfigureAwait(true);
             if (_closed)
             {
                 return;
             }
 
-            AddSeen(ImageBootloader.KindName(kind), bytes);
+            AddSeen(ImageBootloader.KindName(ImageBootloader.PublishedImageKind), bytes);
             if (_repairDisk is not null)
             {
                 await ReadRepairCardAsync().ConfigureAwait(true);
@@ -730,7 +726,7 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// The memory half of a repair. A card with a bootloader folder is switched
-    /// from those files. An older card uses the image file the user named.
+    /// from those files. An older card uses the bootloader file the user named.
     /// dtb.img is not touched.
     /// </summary>
     private static void ApplyChosenMemory(CardSession card, MemoryKind memory, byte[]? bootloader)
@@ -752,7 +748,7 @@ public sealed partial class MainViewModel
         {
             throw new CardException(
                 CardProblem.BootloaderMissing,
-                "This card has no bootloader folder. Choose an image file.");
+                WizardText.RepairNoBootloaderFolder);
         }
 
         card.WriteBootloader(bootloader);
@@ -765,6 +761,6 @@ public sealed partial class MainViewModel
         return symptom == RepairSymptom.NoPower ? "Switching memory" : "Applying boot files";
     }
 
-    /// <summary>The window sets this to the file dialog for the other image.</summary>
+    /// <summary>The window sets this to the file dialog for a bootloader file.</summary>
     public Func<Task<string?>>? PickRepairImage { get; set; }
 }

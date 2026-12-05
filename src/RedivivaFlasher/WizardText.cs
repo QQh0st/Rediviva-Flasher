@@ -28,26 +28,22 @@ public static class WizardText
     public const string OnePanel = "This model has one panel. Continue.";
 
     public const string MemoryHeading = "Which memory does this handheld have?";
-    public const string MemoryBody =
-        "These models shipped with either LPDDR3/DDR3 or DDR4. You need the image that matches the memory. The bootloader and the DDR3 overlay line must match each other. If they do not, the handheld does not boot.\n";
-    public const string HowToTell = "How to tell";
+    public const string MemoryLead =
+        "These handhelds shipped with DDR4, but a few have been reported with DDR3. ";
+    public const string MemoryEmphasis =
+        "Pick DDR4 unless an earlier flash already showed yours is DDR3.";
+    public const string MemoryTail =
+        " If the power LED doesn't come on, use the \"It didn't boot\" tab to switch to DDR3. You won't need to flash the card again.";
     public const string MemoryDdr3 = "LPDDR3/DDR3";
     public const string MemoryDdr4 = "DDR4";
-    public const string HowToTellVoltage =
-        "After a successful boot the device reports DRAM voltage. 1.2 V means DDR3. 1.1 V means DDR4.";
-    public const string HowToTellFirstBoot =
-        "If the handheld has never booted Rediviva, it has no on-screen way to show the memory type. Pick one image. If the repair tab's first symptom matches what you see, switch DDR there instead of flashing the whole card again.";
     public const string Ddr3 = "DDR3";
     public const string Ddr4 = "DDR4";
 
     public const string ImageHeading = "Choose the Rediviva image";
-    public const string ImageBody =
-        "Pick the .img.gz file for the memory type you selected. That choice decides the bootloader this write uses.";
+    public const string ImageBody = "Pick the Rediviva .img.gz file.";
     public const string ImageDialogTitle = "Choose the Rediviva image";
     public const string ImageFilter = "Rediviva image (*.img.gz)";
     public const string ChooseImage = "Choose image…";
-    public const string Ddr3Hint = "This write uses the LPDDR3/DDR3 bootloader.";
-    public const string Ddr4Hint = "This write uses the DDR4 bootloader.";
     public const string ImageNotLocal = "That file has no local path. Choose a file on this computer.";
 
     public const string CardHeading = "Choose the SD card";
@@ -67,6 +63,7 @@ public static class WizardText
     public const string LargeCheck = "This disk is larger than 512 GB. I still want to erase it.";
 
     public const string FlashHeading = "Flashing";
+    public const string DoNotRemove = "DO NOT REMOVE THE CARD";
     public const string FlashWriting = "Writing the image. Do not remove the card.";
     public const string FlashFailed = "The write failed. The card is incomplete. Flash it again before you use it.";
 
@@ -74,8 +71,6 @@ public static class WizardText
     public const string VerifyReading = "Reading the card back and comparing it to the image.";
     public const string VerifyOk = "The card matches the image.";
     public const string VerifyBad = "The card does not match the image. Do not boot it. Flash it again.";
-    public const string VerifyNote =
-        "This check is the image itself. The next step writes dtb.img and may change the boot line. The card will then differ from the file. That is expected.";
     public const string ApplyButton = "Apply model and panel";
 
     public const string ApplyHeading = "Setting the model, panel, and memory";
@@ -90,13 +85,13 @@ public static class WizardText
     public const string DoneInsert =
         "Put the card in the handheld and turn it on by holding the power button until you see the power LED illuminate.";
     public const string DoneResize =
-        "The storage partition is marked to be resized on first boot. Leave the handheld on until the launcher is on screen.\n";
+        "The first boot has additional first-time setup that will take around 1 minute and will restart once before getting to the UI. All future boots should be around 15 seconds on high quality micro sd cards.";
     public const string DoneSee = "What you should see";
     public const string DoneCharcoal = "A charcoal screen, with no background picture.";
     public const string DoneColors = "Ivory text, an orchid pink selection, and champagne gold labels.";
     public const string DoneLauncher = "A blooming pink flower";
     public const string DoneRepair =
-        "\nIf you never get a picture, open It didn't boot. Do not flash the card again until you have tried that tab.";
+        "\nIf you never get a picture, open \"It didn't boot\". Do not flash the card again until you have tried that tab.";
     public const string StartOver = "Start over";
 
     public const string RepairHeading = "It didn't boot";
@@ -109,6 +104,12 @@ public static class WizardText
     public const string SwitchPanel = "Which panel?";
     public const string SwitchBothDone = "The memory and the screen were set. Put the card back in the handheld.";
     public const string SwitchScreenDone = "dtb.img was replaced. Put the card back in the handheld.";
+
+    public const string SummaryModel = "Model";
+    public const string SummaryPanel = "Panel";
+    public const string SummaryMemory = "Memory";
+    public const string SummaryImage = "Image";
+    public const string SummaryCard = "Card";
 
     public static string Sha256Line(string hex) => "SHA-256: " + hex;
 
@@ -126,10 +127,10 @@ public static class WizardText
         "Pick LPDDR3/DDR3 or DDR4. The bootloader stored on the card is written at 8 KiB and the overlay line is set to match. dtb.img stays as it is.";
     public const string RepairMemoryChoice = "Which memory should this card use?";
     public const string RepairNoBootloaderFolder =
-        "This card has no bootloader folder. Choose an image file.";
-    public const string RepairChooseImage = "Choose image…";
+        "This card has no bootloader folder. Choose a bootloader file.";
+    public const string RepairChooseImage = "Choose file…";
     public const string BootloaderFilter = "Bootloader (*.bin)";
-    public const string RepairDialogTitle = "Choose the other image";
+    public const string RepairDialogTitle = "Choose a bootloader file";
     public const string RepairAskKind =
         "Which memory does this bootloader match?";
     public const string SymptomScreen = "The light is on, but the screen is black or garbled";

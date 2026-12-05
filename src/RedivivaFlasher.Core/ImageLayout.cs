@@ -40,10 +40,17 @@ public static class ImageLayout
     /// </summary>
     public const string Ddr3OverlayLine = "FDTOVERLAYS /overlays/sun50i-h700-anbernic-rg35xx-2024-ddr3.dtbo";
 
-    /// <summary>Bootloader file baked into a DDR3 image, and the name the on-device updater looks for.</summary>
+    /// <summary>
+    /// DDR3 bootloader stored on the FAT partition of the published image.
+    /// The image is a DDR4 build. The flasher copies this file to 8 KiB when
+    /// the handheld is DDR3. The on-device updater looks for the same name.
+    /// </summary>
     public const string Ddr3BootloaderFileName = "H700_DDR3_u-boot-sunxi-with-spl.bin";
 
-    /// <summary>Bootloader file baked into a DDR4 image.</summary>
+    /// <summary>
+    /// DDR4 bootloader. The published image writes this file at 8 KiB and
+    /// also stores a copy on the FAT partition.
+    /// </summary>
     public const string Ddr4BootloaderFileName = "H700_DDR4_u-boot-sunxi-with-spl.bin";
 
     /// <summary>

@@ -26,6 +26,24 @@
       <!-- Bottom padding covers a trailing newline so the next block is not drawn on this one. -->
       <Setter Property="Padding" Value="0,0,0,16" />
     </Style>
+    <Style Selector="TextBlock.summaryLabel">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#D8BC7E" />
+      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="TextBlock.summaryValue">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#F4EBDD" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="MaxWidth" Value="168" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="TextBlock.standout">
+      <Setter Property="Foreground" Value="{StaticResource StandoutBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="16" />
+    </Style>
   </Window.Styles>
 
   <DockPanel Margin="24">
@@ -41,7 +59,8 @@
     <TabControl Margin="0,16,0,0">
       <TabItem Header="{x:Static local:WizardText.FlashTab}">
         <ScrollViewer>
-          <StackPanel Margin="4,12,4,4" Spacing="12">
+          <Grid Margin="4,12,4,4" ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Spacing="12">
 
             <StackPanel Spacing="8" IsVisible="{Binding IsModelStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.ModelHeading}" />
@@ -73,16 +92,11 @@
 
             <StackPanel Spacing="8" IsVisible="{Binding IsMemoryStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.MemoryHeading}" />
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.MemoryBody}" />
-              <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.HowToTell}" />
-              <Grid ColumnDefinitions="16,*">
-                <TextBlock Text="•" />
-                <TextBlock Grid.Column="1" Classes="body" Text="{x:Static local:WizardText.HowToTellVoltage}" />
-              </Grid>
-              <Grid ColumnDefinitions="16,*">
-                <TextBlock Text="•" />
-                <TextBlock Grid.Column="1" Classes="body" Text="{x:Static local:WizardText.HowToTellFirstBoot}" />
-              </Grid>
+              <TextBlock Classes="body" TextWrapping="Wrap">
+                <Run Text="{x:Static local:WizardText.MemoryLead}" />
+                <Run Text="{x:Static local:WizardText.MemoryEmphasis}" Foreground="{StaticResource StandoutBrush}" />
+                <Run Text="{x:Static local:WizardText.MemoryTail}" />
+              </TextBlock>
               <RadioButton GroupName="memory" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding IsDdr3}" />
               <RadioButton GroupName="memory" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding IsDdr4}" />
             </StackPanel>
@@ -90,7 +104,6 @@
             <StackPanel Spacing="8" IsVisible="{Binding IsImageStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.ImageHeading}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.ImageBody}" />
-              <TextBlock Classes="body" Text="{Binding ImageHint}" />
               <TextBlock Classes="body" Text="{Binding ImagePath}" />
               <TextBlock Classes="body" Text="{Binding ImageNotice}" IsVisible="{Binding ShowImageNotice}" />
             </StackPanel>
@@ -139,6 +152,7 @@
 
             <StackPanel Spacing="8" IsVisible="{Binding IsFlashStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.FlashHeading}" />
+              <TextBlock Classes="standout" Text="{x:Static local:WizardText.DoNotRemove}" IsVisible="{Binding ShowDoNotRemove}" />
               <TextBlock Classes="body" Text="{Binding FlashStatus}" />
               <ProgressBar Minimum="0" Maximum="100"
                            Value="{Binding ProgressPercent}"
@@ -149,9 +163,9 @@
 
             <StackPanel Spacing="8" IsVisible="{Binding IsVerifyStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.VerifyHeading}" />
+              <TextBlock Classes="standout" Text="{x:Static local:WizardText.DoNotRemove}" IsVisible="{Binding ShowDoNotRemove}" />
               <TextBlock Classes="body" Text="{Binding VerifyStatus}" />
               <TextBlock Text="{Binding VerifySha}" TextWrapping="Wrap" />
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.VerifyNote}" IsVisible="{Binding ShowVerifyNote}" />
             </StackPanel>
 
             <StackPanel Spacing="8" IsVisible="{Binding IsApplyStep}">
@@ -197,6 +211,29 @@
               <Button Content="{x:Static local:WizardText.StartOver}" Command="{Binding StartOverCommand}" IsVisible="{Binding ShowStartOver}" IsDefault="False" />
             </StackPanel>
           </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="2" Margin="16,8,0,0" Width="248" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding ShowChoiceSummary}">
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowSummaryModel}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryModel}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding SummaryModel}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowSummaryPanel}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryPanel}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding SummaryPanel}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowSummaryMemory}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryMemory}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding SummaryMemory}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowSummaryImage}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryImage}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding SummaryImage}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowSummaryCard}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryCard}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding SummaryCard}" />
+            </Grid>
+          </StackPanel>
+          </Grid>
         </ScrollViewer>
       </TabItem>
 

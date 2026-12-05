@@ -77,16 +77,17 @@ public sealed class CardSession : IDisposable
     /// bootloader directory, sets the overlay line to match, copies
     /// <paramref name="dtbFileName"/> to dtb.img, then reads the bootloader,
     /// the overlay line, and dtb.img back. The files are checked before the first change.
+    /// The published image leaves the DDR4 bootloader at 8 KiB. A DDR3 choice
+    /// is the same memory write as the repair tab: the DDR3 file from the
+    /// bootloader directory replaces it, and the overlay line is added.
+    /// The image file does not have to match <paramref name="memory"/>.
     /// </summary>
     public void Apply(MemoryKind memory, string dtbFileName)
     {
         EnsureBootEntry();
         EnsureDeviceTree(dtbFileName);
-        var bootloader = ReadBundledBootloader(memory);
-        WriteBootloader(bootloader);
-        SetOverlay(memory == MemoryKind.Ddr3);
+        ApplyMemory(memory);
         CopyDtb(dtbFileName);
-        VerifyMemory(memory, bootloader);
     }
 
     /// <summary>

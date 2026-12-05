@@ -41,7 +41,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     private string _flashStatus = "";
     private string _verifyStatus = "";
     private string _verifySha = "";
-    private bool _showVerifyNote;
     private string _applyError = "";
     private bool _showApplyError;
     private string _catalogError = "";
@@ -272,8 +271,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         }
     }
 
-    public string ImageHint => _memory == MemoryKind.Ddr4 ? WizardText.Ddr4Hint : WizardText.Ddr3Hint;
-
     public string ImageNotice
     {
         get => _imageNotice;
@@ -400,11 +397,35 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         private set => SetField(ref _verifySha, value);
     }
 
-    public bool ShowVerifyNote
-    {
-        get => _showVerifyNote;
-        private set => SetField(ref _showVerifyNote, value);
-    }
+    /// <summary>
+    /// Shown while the image is being written and while the card is being
+    /// checked against that image.
+    /// </summary>
+    public bool ShowDoNotRemove =>
+        (_step == FlashStep.Flash && !_flashFailed) || (_step == FlashStep.Verify && !_verifyDone);
+
+    public bool ShowChoiceSummary => _selectedModel is not null;
+
+    public bool ShowSummaryModel => _selectedModel is not null;
+
+    public string SummaryModel => _selectedModel?.DisplayName ?? "";
+
+    public bool ShowSummaryPanel =>
+        _selectedModel is { Panels.Count: > 1 } && _selectedPanel is not null;
+
+    public string SummaryPanel => _selectedPanel?.DisplayName ?? "";
+
+    public bool ShowSummaryMemory => _memoryChosen;
+
+    public string SummaryMemory => _memoryChosen ? MemoryWord(_memory) : "";
+
+    public bool ShowSummaryImage => _imagePath.Length > 0;
+
+    public string SummaryImage => _imagePath.Length == 0 ? "" : Path.GetFileName(_imagePath);
+
+    public bool ShowSummaryCard => _selectedDisk is not null;
+
+    public string SummaryCard => _selectedDisk?.Disk.Name ?? "";
 
     public string ApplyError
     {
@@ -484,7 +505,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         _memory = memory;
         OnChanged(nameof(IsDdr3));
         OnChanged(nameof(IsDdr4));
-        OnChanged(nameof(ImageHint));
         Touch();
     }
 
@@ -563,7 +583,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         switch (_step)
         {
             case FlashStep.Model:
-                SetStep(FlashStep.Panel);
+                SetStep(ModelHasOnePanel ? FlashStep.Memory : FlashStep.Panel);
                 break;
             case FlashStep.Panel:
                 SetStep(FlashStep.Memory);
@@ -607,19 +627,27 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         var previous = _step switch
         {
             FlashStep.Panel => FlashStep.Model,
-            FlashStep.Memory => FlashStep.Panel,
+            FlashStep.Memory => ModelHasOnePanel ? FlashStep.Model : FlashStep.Panel,
             FlashStep.Image => FlashStep.Memory,
             FlashStep.Card => FlashStep.Image,
             FlashStep.Confirm => FlashStep.Card,
-            _ => _step
+            FlashStep.Model => FlashStep.Model,
+            FlashStep.Done => FlashStep.Done,
+            FlashStep.Flash => FlashStep.Confirm,
+            FlashStep.Verify => FlashStep.Confirm,
+            FlashStep.Apply => FlashStep.Confirm,
+            _ => throw new ArgumentOutOfRangeException(nameof(_step), _step, "Unhandled step."),
         };
         SetStep(previous);
     }
+
+    private bool ModelHasOnePanel => _selectedModel is { Panels.Count: 1 };
 
     private void StartOver()
     {
         ReleaseSession();
         _imagePath = "";
+        _memoryChosen = false;
         _selectedDisk = null;
         _typedName = "";
         _largeConfirmed = false;
@@ -627,12 +655,14 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         _verifyDone = false;
         _verifyOk = false;
         _applySucceeded = false;
-        _showVerifyNote = false;
         _showApplyError = false;
         _showImageNotice = false;
         ApplyLines.Clear();
         Disks.Clear();
+        SelectedModel = null;
         OnChanged(nameof(ImagePath));
+        OnChanged(nameof(IsDdr3));
+        OnChanged(nameof(IsDdr4));
         OnChanged(nameof(SelectedDisk));
         OnChanged(nameof(TypedName));
         OnChanged(nameof(LargeConfirmed));
@@ -641,7 +671,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         OnChanged(nameof(ConfirmName));
         OnChanged(nameof(ConfirmSize));
         OnChanged(nameof(ConfirmPath));
-        OnChanged(nameof(ShowVerifyNote));
         OnChanged(nameof(ShowApplyError));
         OnChanged(nameof(ShowImageNotice));
         SetStep(FlashStep.Model);
@@ -811,7 +840,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
 
         _verifyDone = false;
         _verifyOk = false;
-        ShowVerifyNote = false;
         VerifySha = "";
         VerifyStatus = WizardText.VerifyReading;
         SetStep(FlashStep.Verify);
@@ -826,7 +854,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
             VerifySha = WizardText.Sha256Line(result.ActualSha256);
             _verifyOk = result.Matches;
             VerifyStatus = result.Matches ? WizardText.VerifyOk : WizardText.VerifyBad;
-            ShowVerifyNote = result.Matches;
             if (!result.Matches)
             {
                 ReleaseSession();
@@ -836,7 +863,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         {
             _verifyOk = false;
             VerifyStatus = StepFailure.Format("Verifying", ex);
-            ShowVerifyNote = false;
             ReleaseSession();
         }
         finally
@@ -955,6 +981,18 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         OnChanged(nameof(ShowChooseImage));
         OnChanged(nameof(ShowApplyButton));
         OnChanged(nameof(ShowStartOver));
+        OnChanged(nameof(ShowDoNotRemove));
+        OnChanged(nameof(ShowChoiceSummary));
+        OnChanged(nameof(ShowSummaryModel));
+        OnChanged(nameof(SummaryModel));
+        OnChanged(nameof(ShowSummaryPanel));
+        OnChanged(nameof(SummaryPanel));
+        OnChanged(nameof(ShowSummaryMemory));
+        OnChanged(nameof(SummaryMemory));
+        OnChanged(nameof(ShowSummaryImage));
+        OnChanged(nameof(SummaryImage));
+        OnChanged(nameof(ShowSummaryCard));
+        OnChanged(nameof(SummaryCard));
         NextCommand.RaiseCanExecute();
         BackCommand.RaiseCanExecute();
         RefreshCommand.RaiseCanExecute();
