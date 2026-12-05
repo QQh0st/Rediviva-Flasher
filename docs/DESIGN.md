@@ -243,108 +243,156 @@ Button: `Start over`. It returns to Model and clears the model, the panel, the m
 
 ## It didn't boot
 
-This tab repairs a card that was already flashed. It does not write the image again. Symptom sentences are **[inferred]** except where a sentence restates a verified rule. The brief assigns the three symptoms to three fixes. The words a person sees are this design's.
+This tab repairs a card that was already flashed. It does not write the image again. It is one step at a time, with the same Back and Next placement as Flash a card. Back returns to the previous step that path showed and keeps the answers. A model with one panel skips the panel step in both directions, and that panel is used.
 
-Heading: `It didn't boot`
+A compact summary sits at the top right, in the same place and style as Flash a card. It is shown once a card is chosen. The lines are the card, the problem, the handheld, the panel (only when that model has more than one and the path asks for a panel), and the memory. Start over clears every choice, so the summary is empty. It does not clear the device catalog.
 
-Intro: `This changes a card you already flashed. It does not write the image again. Pick what you saw, then pick the card. To move the card to another handheld, set the memory and the screen.`
+The words on this tab are **[inferred]** except where a sentence restates a verified rule. The symptom decides which later steps exist. A choice the chosen path does not need is not shown.
 
-A readout under the intro, `What this card has now`, is filled after the user picks a card and the program can read it:
+### 1. Choose the card
+
+Heading: `Choose the SD card`
+
+Body:
+
+`This changes a card you already flashed. It does not write the image again.`
+
+`Only removable disks are listed. The system disk is never listed. Unplug any card you want to keep.`
+
+The list is the same removable-disk list as the flash tab. Button: `Refresh`.
+
+After a card is picked, the program reads it. While that read is running, the line is `Reading the card…` and Next stays off.
+
+When the read succeeds, a block headed `On the card now` shows:
 
 - `Bootloader: DDR3 ({sha256})` or `Bootloader: DDR4 ({sha256})` or `Bootloader: not matched ({sha256})`
 - `DDR3 overlay line: present` or `DDR3 overlay line: absent`
-- `dtb.img: {device tree file name}` or `dtb.img: not matched` or `dtb.img: missing`. When more than one file in `device_trees` has the same bytes, the line names each of them, separated by a comma and a space: `dtb.img: a.dtb, b.dtb`. An unmatched `dtb.img` does not block a repair.
+- `dtb.img: {device tree file name}` or `dtb.img: not matched` or `dtb.img: missing`. When more than one file in `device_trees` has the same bytes, the line names each of them, separated by a comma and a space: `dtb.img: a.dtb, b.dtb`.
 
 The bootloader line compares the bytes at offset 8192 with both files in the card's `bootloader/` directory, `H700_DDR3_u-boot-sunxi-with-spl.bin` and `H700_DDR4_u-boot-sunxi-with-spl.bin`. The read is whole 512-byte sectors, then cut to that file's length. Trailing `0x00` bytes inside the file count. A bootloader already seen this session is compared the same way. The longest file that matches wins. When neither file matches, the line is `not matched` plus the hash of the zero-trimmed gap from 8 KiB up to the FAT partition. See Card layout.
 
-### Symptom A — no power light, or nothing at all
+The confirm step's `On the card now` column is the handheld, the panel, and the memory taken from this same read. These three lines stay on this step. If the card has no `REDIVIVA` boot partition, or the read fails, that sentence stays on this step and Next stays off. Nothing is written.
 
-Choice label: `No power light, or nothing at all`
+Button: `Next`. It stays off until the card has been read.
 
-Explanation: `This switches LPDDR3/DDR3 and DDR4. The bootloader and the overlay line are changed together. The rest of the card, including dtb.img, is left as it is.`
+### 2. What happened?
 
-**[inferred]** "Probably wrong" is the wizard's diagnosis. The coupling of bootloader and overlay is a verified rule.
+Heading: `What happened?`
 
-The bootloader comes from the card's own `bootloader/` directory, the same files the flash step uses. The screen asks `Which memory should this card use?` with choices `LPDDR3/DDR3` and `DDR4`.
+One choice:
 
-A card with no `bootloader/` directory is an older image. The screen then says `This card has no bootloader folder. Choose a bootloader file.` The button is `Choose file…`. The dialog title is `Choose a bootloader file`. It accepts a `.img.gz` or a `.bin`. The screen still asks which memory that file's bootloader matches, because a loose file does not say. The published image's bootloader at 8 KiB is the DDR4 bootloader. Choosing DDR3 on a current card uses the `bootloader/` folder and does not ask for a second image.
+- `No power light (the power LED never comes on)`
+- `The light comes on but the screen stays black or is garbled`
+- `The buttons do the wrong things`
+- `I want to move this card to a different handheld`
 
-The card list is the same as the flash tab. There is no confirm phrase. The button is `Switch the memory on {model} ({size})`. It is enabled when a disk and a target memory are picked. An unmatched bootloader does not disable it. If the card already has the memory that was picked, the status line says `This card already has the DDR3 bootloader.` or `This card already has the DDR4 bootloader.` and the button stays enabled. Disks larger than 512 GB still need the extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
+Buttons: `Back`, `Next`. Next stays off until a choice is selected.
 
-Success: `The memory type was switched. Put the card back in the handheld.`
+### 3a. No power light — memory only
 
-### Symptom B — light on, black or garbled screen
+This path does not ask for a handheld or a panel. It changes only the bootloader region and the DDR3 overlay line, the same write the flash tab uses for DDR3. `dtb.img` is not touched.
 
-Choice label: `The light is on, but the screen is black or garbled`
+Heading: `Switch the memory`
 
-Explanation: `This copies the other panel's device tree to dtb.img. The bootloader is not changed.`
+When the readout names DDR4, the body is `This card is set for DDR4. This switches it to LPDDR3/DDR3. The bootloader and the overlay line change. dtb.img stays as it is.` The only choice is `LPDDR3/DDR3`, already selected. When the readout names DDR3, the sentence names those two the other way around, and the only choice is `DDR4`, already selected. There is no second memory choice.
 
-**[inferred]** "Probably wrong" is the wizard's diagnosis.
+When the bootloader did not match, the body is `The memory on this card could not be read. Pick LPDDR3/DDR3 or DDR4. The bootloader and the overlay line change. dtb.img stays as it is.` Both choices are shown and neither is selected. Next stays off until one is picked.
 
-If the model chosen on the flash tab has one panel, or the user picks a one-panel model here: `This model has one panel. Switching panels will not fix it. Check the model, or flash the card again.` No write is offered.
+A card with no `bootloader/` directory shows `This card has no bootloader folder. Choose a bootloader file.` The button is `Choose file…`. The dialog title is `Choose a bootloader file`. It accepts a `.img.gz` or a `.bin`. The file is written as the memory this step is switching to. Next stays off until a file is chosen. A current card uses the files in `bootloader/` and does not ask for a file.
 
-Otherwise the screen offers the other panel only (`Original` or `Rev6 panel` or `v2 panel`). The model warning about the panel is shown here, and not before a symptom is picked. The button is `Copy the {panel} device tree to dtb.img`. No confirm phrase. The button names the disk the same way: the full label is `Copy the {panel} device tree onto {model} ({size})`.
+Buttons: `Back`, `Next`.
 
-Success: `dtb.img was replaced. Put the card back in the handheld. If the picture is still wrong, the model may be wrong. Try the third symptom.`
+### 3b. Black or garbled screen — screen only
 
-**[inferred]** The second sentence of the success text is wizard advice.
+This path writes `dtb.img` only. It does not change the bootloader region or the overlay line.
 
-### Symptom C — buttons wrong
+Heading: `Which handheld do you have?`
 
-Choice label: `The buttons are wrong`
+Body: `This writes dtb.img. The bootloader is not changed.`
 
-Explanation: `These pairs use different device trees: RG40XX H and RG40XX V, RG35XX Plus and RG28XX, RG35XX H and RG35XX Pro. This copies the other model's device tree to dtb.img. The bootloader is not changed.`
+The list is every model, in the same order as Flash a card. The model whose device tree is the card's `dtb.img` starts selected, and so does that panel. When the matched files belong to more than one model, which is how a board pair shows up when those trees share bytes (RG35XX Pro and RG35XX H, RG40XX V and RG40XX H, RG28XX and RG35XX Plus), nothing starts selected.
 
-**[inferred]** "Probably wrong" is the wizard's diagnosis. The pairs are the product rule.
+Next goes to the panel step when the model has more than one panel, and skips it when the model has one. Back from the following step skips it the same way.
 
-The offered model is the pair partner when there is one. The panel choice stays in the same family: Rev6 stays Rev6, v2 stays v2, Original stays Original. If the partner has only Original, Original is used.
+The panel heading and body are the same as Flash a card: `Which panel do you have?` and `A Rev6 or v2 panel is the same handheld with a later LCD. It is still 640×480. Rediviva Flasher cannot detect the panel.` The panel whose file matches `dtb.img` starts selected. A different handheld starts with no panel selected, and Next stays off until one is picked.
 
-RG35XX (2024) and RG35XX SP are not in those pairs. For those two, the screen says: `This model is not in a pair the software confuses. Pick the model printed on the case.` It then shows the other seven models. **[inferred]** That sentence is wizard copy. The write still only copies `dtb.img`.
+Buttons: `Back`, `Next`.
 
-Button: `Copy the {model} device tree onto {disk model} ({size})`. No confirm phrase.
+### 3c. The buttons do the wrong things — screen only
 
-Success: `dtb.img was replaced. Put the card back in the handheld.`
+The same steps and the same write as the black or garbled screen. On the handheld step, under the body, one more line:
 
-### Move the card to another handheld
+`Some handhelds look alike and share a board. Picking the wrong one of a pair is the usual cause.`
 
-**[inferred]** This block sits under the card list once the card has been read. It is how one Rediviva card moves to a different H700 handheld. The three symptoms above stay as they are.
+### 3d. Move to a different handheld — screen and memory
 
-Heading: `Move this card to another handheld`
+Heading: `Which handheld should this card boot?`
 
-Body: `Pick the memory, the screen, or both.`
+Body: `This sets the screen and the memory for the handheld you pick.`
 
-Memory choices are the same radios as symptom A: `Which memory should this card use?`, then `LPDDR3/DDR3` and `DDR4`. After a successful read they start on the memory the bootloader matched. An unmatched bootloader starts with neither selected.
+The handheld list and the panel step follow the screen path, including the skip for a model with one panel and the same preselection. Someone who already knows the handheld needs DDR3 sets the screen and the memory in this one pass.
 
-The handhelds are a list, because a card carries every tree. The rows are built from the files in that card's `device_trees/` directory. `devices.json` supplies the model name and the panel name when it lists the file. A file with no entry is a row whose label is the file name, with that same name as its only panel. Panels are radio buttons: `Which panel?` A matching panel starts selected. Picking a different handheld selects its matching panel when the card's `dtb.img` is one of that handheld's files, and the first panel otherwise.
+After the panel step, or after the handheld step when the panel step is skipped:
 
-A card with no `bootloader/` directory, and a memory choice that differs from the card, asks for a bootloader file the same way symptom A does. The question is not repeated when symptom A is already showing it.
+Heading: `Which memory should this card use?`
 
-The button writes only what differs. Its label:
+Choices, with `DDR4` already selected:
 
-- Memory and screen: `Set {memory} and the {handheld, panel} screen on {disk model} ({size})`
-- Memory only: `Switch the memory on {disk model} ({size})`
-- Screen only: `Copy the {handheld, panel} device tree onto {disk model} ({size})`
-- Nothing differs yet: `Set the memory and the screen on {disk model} ({size})`
+- `DDR4`
+- `LPDDR3/DDR3`
+- `Not sure`
 
-`{memory}` is `LPDDR3/DDR3` or `DDR4`. `{handheld, panel}` is the model name and the panel name. When those two labels are the same file name, the label is the file name once.
+`Most handhelds are DDR4.`
 
-The button is enabled when a disk is selected and at least one choice differs from the card. A disk larger than 512 GB still needs the checkbox. There is no confirm phrase. An unmatched bootloader or an unmatched `dtb.img` does not disable it once a differing choice is picked. A card with no bootloader folder cannot change memory until a bootloader file is chosen. That does not block a screen-only change.
+`Not sure uses DDR4. If the power light doesn't come on, come back and pick "No power light". That is a single screen.`
 
-When the picked memory and screen are already on the card, the button stays disabled and the line under it says `This card already has this memory and screen.` Memory alone, when that is all that is picked and it already matches, says `This card already has this memory.` Screen alone says `This card already has this screen.`
+`Not sure` writes DDR4. A card with no `bootloader/` directory asks for a bootloader file, the same way as the no-power step, when the memory that will be written differs from the card.
 
-Memory is written first, by the same steps as symptom A, and checked before the screen is touched. The screen copies the chosen `device_trees` file onto `dtb.img` through the FAT volume, flushes, then reads `dtb.img` back. The repair fails if that SHA-256 does not match the source file. The failure says `Checking dtb.img. The file read back does not match {file}.` If the memory step already succeeded, the line starts with `The memory was switched.`
+Buttons: `Back`, `Next`.
 
-A screen-only change does not write the bootloader or the `FDTOVERLAYS` line. A memory-only change does not write `dtb.img`.
+### 4. Confirm
 
-Success when both changed: `The memory and the screen were set. Put the card back in the handheld.` Memory only uses the symptom A success line. Screen only: `dtb.img was replaced. Put the card back in the handheld.`
+Heading: `Confirm the change`
 
-### Repair rules that apply to every symptom
+A table with columns `On the card now` and `After`, and rows `Handheld`, `Panel`, and `Memory`.
+
+`On the card now` comes from the read. A single matched model and panel use their display names. A missing `dtb.img` is `missing`. A read that did not match one model is `not matched`. Memory is `LPDDR3/DDR3`, `DDR4`, or `not matched`.
+
+A row this path will change is shown in the standout color `#E5604D`. A row that stays as it is, including a row the path does not touch, is grey, and its `After` cell is `not changed`. The black or garbled path shows memory as `not changed`. The no-power path shows the handheld and the panel as `not changed`.
+
+When nothing would change, the line is `Nothing on this card would change.` and `Apply` stays off.
+
+A disk larger than 512 GB still needs `This disk is larger than 512 GB. I still want to change it.` There is no confirm phrase.
+
+While the write runs, `DO NOT REMOVE THE CARD` is shown in `#E5604D`, the same line as Flash a card.
+
+`Apply` writes only the rows that change. Memory is written and checked first. The screen copies the chosen `device_trees` file onto `dtb.img`, flushes, and reads `dtb.img` back. The repair fails if that SHA-256 does not match the source file. The failure says `Checking dtb.img. The file read back does not match {file}.` If the memory write already succeeded, the line starts with `The memory was switched.` A screen-only path does not write the bootloader or the overlay line. A memory-only path does not write `dtb.img`. The move path can write both in one pass.
+
+If the write fails, the failure replaces any earlier one and stays on this step. The done step is not shown.
+
+Button: `Apply`. `Back` returns to the memory step, or to the panel step, or to the handheld step when the panel step was skipped.
+
+### 5. Done
+
+Heading: `The card was updated`
+
+One sentence for what was written, then `Put the card back in the handheld and turn it on.`
+
+- Memory only: `The memory type was switched to {memory}.`
+- Screen only: `dtb.img was replaced with the {screen} device tree.`
+- Both: `The memory was set to {memory} and dtb.img was replaced with the {screen} device tree.`
+
+`{memory}` is `LPDDR3/DDR3` or `DDR4`. `{screen}` is the model name, or the model and the panel when the model has more than one panel.
+
+Button: `Start over`. It returns to the card step and clears the card, the problem, the handheld, the panel, the memory, and any bootloader file. Messages from this run are not kept.
+
+### Repair rules that apply to every path
 
 - The card list is removable disks only, with the same 512 GB extra confirmation.
 - A repair does not ask for the confirm phrase. The phrase stays on the flash tab, which erases the card.
 - Volumes are locked and dismounted before the write, the same as a flash.
-- A repair writes only the bootloader region, `extlinux/extlinux.conf`, or `dtb.img`, depending on the symptom. Moving a card can write the memory files and `dtb.img` in one pass, memory first. It does not decompress an image onto the card.
-- If the FAT label is not `REDIVIVA`, the repair stops with: `This card has no REDIVIVA boot partition. Nothing was changed.`
+- A repair writes only the bootloader region, `extlinux/extlinux.conf`, or `dtb.img`, and only the parts the symptom allows. The no-power path does not write `dtb.img`. The screen paths do not write the bootloader or the overlay line. Moving a card can write the memory files and `dtb.img` in one pass, memory first. It does not decompress an image onto the card.
+- If the FAT label is not `REDIVIVA`, Next stays off. A later write that finds a different label stops with: `This card has no REDIVIVA boot partition. Nothing was changed.`
 
 ## Card layout
 
@@ -399,7 +447,7 @@ The file has `version` (this version is `1`) and `models`. Each model has:
 
 - `id` — stable model id.
 - `displayName` — the list text in the Model step.
-- `pairWith` — the other model's `id` when software cannot tell the two apart, or `null`. The repair tab uses this for the buttons-wrong fix. RG35XX (2024) and RG35XX SP are `null`.
+- `pairWith` — the other model's `id` when software cannot tell the two apart, or `null`. The repair wizard does not preselect a model when `dtb.img` matches more than one model, which is how these pairs are treated when the trees share bytes. RG35XX (2024) and RG35XX SP are `null`.
 - `warning` — the warning under that model, copied from this document.
 - `notes` — one short note for a person editing the file. Not shown in the wizard.
 - `verified` — `true` when the device-tree names were found in `config.xml` and `DEVICE-SUPPORT.md`.

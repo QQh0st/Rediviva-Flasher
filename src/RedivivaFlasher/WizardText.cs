@@ -94,17 +94,6 @@ public static class WizardText
         "\nIf you never get a picture, open \"It didn't boot\". Do not flash the card again until you have tried that tab.";
     public const string StartOver = "Start over";
 
-    public const string RepairHeading = "It didn't boot";
-    public const string RepairIntro =
-        "This changes a card you already flashed. It does not write the image again. Pick what you saw, then pick the card. To move the card to another handheld, set the memory and the screen.";
-
-    public const string SwitchHeading = "Move this card to another handheld";
-    public const string SwitchBody = "Pick the memory, the screen, or both.";
-    public const string SwitchDevice = "Which handheld should this card boot?";
-    public const string SwitchPanel = "Which panel?";
-    public const string SwitchBothDone = "The memory and the screen were set. Put the card back in the handheld.";
-    public const string SwitchScreenDone = "dtb.img was replaced. Put the card back in the handheld.";
-
     public const string SummaryModel = "Model";
     public const string SummaryPanel = "Panel";
     public const string SummaryMemory = "Memory";
@@ -121,50 +110,67 @@ public static class WizardText
 
     public static string EraseLabel(string name, string size) => "Erase " + name + " (" + size + ")";
 
-    public const string RepairReadout = "What this card has now";
-    public const string SymptomNoPower = "No power light, or nothing at all";
-    public const string SymptomNoPowerBody =
-        "Pick LPDDR3/DDR3 or DDR4. The bootloader stored on the card is written at 8 KiB and the overlay line is set to match. dtb.img stays as it is.";
+    public const string RepairCardNote =
+        "This changes a card you already flashed. It does not write the image again.";
+    public const string RepairReading = "Reading the card…";
+    public const string RepairSymptomHeading = "What happened?";
+    public const string SymptomNoPower = "No power light (the power LED never comes on)";
+    public const string SymptomScreen = "The light comes on but the screen stays black or is garbled";
+    public const string SymptomButtons = "The buttons do the wrong things";
+    public const string SymptomMove = "I want to move this card to a different handheld";
+    public const string RepairSummaryProblem = "Problem";
+    public const string RepairSummaryHandheld = "Handheld";
+    public const string RepairSummaryNoPower = "No power light";
+    public const string RepairSummaryScreen = "Black or garbled screen";
+    public const string RepairSummaryButtons = "Wrong buttons";
+    public const string RepairSummaryMove = "Another handheld";
+
+    public const string RepairScreenBody = "This writes dtb.img. The bootloader is not changed.";
+    public const string RepairPairNote =
+        "Some handhelds look alike and share a board. Picking the wrong one of a pair is the usual cause.";
+    public const string RepairMoveHeading = "Which handheld should this card boot?";
+    public const string RepairMoveBody = "This sets the screen and the memory for the handheld you pick.";
+
+    public const string RepairSwitchHeading = "Switch the memory";
+    public const string RepairOfferUnknown =
+        "The memory on this card could not be read. Pick LPDDR3/DDR3 or DDR4. The bootloader and the overlay line change. dtb.img stays as it is.";
     public const string RepairMemoryChoice = "Which memory should this card use?";
+    public const string RepairMostAreDdr4 = "Most handhelds are DDR4.";
+    public const string RepairNotSure = "Not sure";
+    public const string RepairNotSureNote =
+        "Not sure uses DDR4. If the power light doesn't come on, come back and pick \"No power light\". That is a single screen.";
     public const string RepairNoBootloaderFolder =
         "This card has no bootloader folder. Choose a bootloader file.";
     public const string RepairChooseImage = "Choose file…";
     public const string BootloaderFilter = "Bootloader (*.bin)";
     public const string RepairDialogTitle = "Choose a bootloader file";
-    public const string RepairAskKind =
-        "Which memory does this bootloader match?";
-    public const string SymptomScreen = "The light is on, but the screen is black or garbled";
-    public const string SymptomScreenBody =
-        "This copies the other panel's device tree to dtb.img. The bootloader is not changed.";
-    public const string OnePanelRepair =
-        "This model has one panel. Switching panels will not fix it. Check the model, or flash the card again.";
-    public const string SymptomButtons = "The buttons are wrong";
-    public const string SymptomButtonsBody =
-        "These pairs use different device trees: RG40XX H and RG40XX V, RG35XX Plus and RG28XX, RG35XX H and RG35XX Pro. This copies the other model's device tree to dtb.img. The bootloader is not changed.";
-    public const string Unpaired =
-        "This model has no paired device tree. Pick the model printed on the case.";
     public const string RepairLargeCheck = "This disk is larger than 512 GB. I still want to change it.";
     public const string RepairNotRediviva =
         "This card has no REDIVIVA boot partition. Nothing was changed.";
-    public const string RepairMemoryDone = "The memory type was switched. Put the card back in the handheld.";
-    public const string RepairPanelDone =
-        "dtb.img was replaced. Put the card back in the handheld. If the picture is still wrong, try the third symptom.";
-    public const string RepairModelDone = "dtb.img was replaced. Put the card back in the handheld.";
 
-    public static string SwitchMemory(string name, string size) => "Switch the memory on " + name + " (" + size + ")";
+    public const string RepairColumnNow = "On the card now";
+    public const string RepairColumnAfter = "After";
+    public const string RepairRowHandheld = "Handheld";
+    public const string RepairRowPanel = "Panel";
+    public const string RepairRowMemory = "Memory";
+    public const string RepairNotChanged = "not changed";
+    public const string RepairUnknown = "not matched";
+    public const string RepairMissing = "missing";
+    public const string RepairConfirmHeading = "Confirm the change";
+    public const string RepairNothing = "Nothing on this card would change.";
+    public const string RepairApply = "Apply";
+    public const string RepairDoneHeading = "The card was updated";
+    public const string RepairDoneNext = "Put the card back in the handheld and turn it on.";
 
-    public static string SetCard(string name, string size) =>
-        "Set the memory and the screen on " + name + " (" + size + ")";
+    public static string RepairOfferKnown(string from, string to) =>
+        "This card is set for " + from + ". This switches it to " + to + ". The bootloader and the overlay line change. dtb.img stays as it is.";
 
-    public static string SetMemoryAndScreen(string memory, string screen, string name, string size) =>
-        "Set " + memory + " and the " + screen + " screen on " + name + " (" + size + ")";
+    public static string RepairMemoryResult(string memory) =>
+        "The memory type was switched to " + memory + ".";
 
-    public static string CopyScreen(string screen, string name, string size) =>
-        "Copy the " + screen + " device tree onto " + name + " (" + size + ")";
+    public static string RepairScreenResult(string screen) =>
+        "dtb.img was replaced with the " + screen + " device tree.";
 
-    public static string CopyPanel(string panel, string name, string size) =>
-        "Copy the " + panel + " device tree onto " + name + " (" + size + ")";
-
-    public static string CopyModel(string model, string name, string size) =>
-        "Copy the " + model + " device tree onto " + name + " (" + size + ")";
+    public static string RepairBothResult(string memory, string screen) =>
+        "The memory was set to " + memory + " and dtb.img was replaced with the " + screen + " device tree.";
 }

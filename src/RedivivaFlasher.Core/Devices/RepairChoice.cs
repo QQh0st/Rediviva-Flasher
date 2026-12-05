@@ -3,41 +3,127 @@
 
 namespace RedivivaFlasher.Core.Devices;
 
+/// <summary>What the person saw, which decides what a repair is allowed to write.</summary>
+public enum RepairSymptom
+{
+    NoPower,
+    BadScreen,
+    WrongButtons,
+    Move
+}
+
+/// <summary>Which parts of the card a symptom may change.</summary>
+public enum RepairScope
+{
+    Memory,
+    Screen,
+    MemoryAndScreen
+}
+
 /// <summary>
-/// Which panel or model a repair offers. The repair tab shows this choice
-/// and then copies that device tree. It does not decide by probing the handheld.
+/// Which changes a repair symptom allows, and which model a card's dtb.img
+/// points at. The window follows this. It does not decide the rules itself.
 /// </summary>
 public static class RepairChoice
 {
-    /// <summary>
-    /// The other panel on this model, or null when the model has only one.
-    /// </summary>
-    public static PanelVariant? OtherPanel(DeviceModel model, string currentPanelId)
+    public static RepairScope Scope(RepairSymptom symptom)
     {
-        if (model.Panels.Count < 2)
+        return symptom switch
         {
-            return null;
-        }
+            RepairSymptom.NoPower => RepairScope.Memory,
+            RepairSymptom.BadScreen => RepairScope.Screen,
+            RepairSymptom.WrongButtons => RepairScope.Screen,
+            RepairSymptom.Move => RepairScope.MemoryAndScreen,
+            _ => throw new ArgumentOutOfRangeException(nameof(symptom), symptom, "Unhandled symptom."),
+        };
+    }
 
-        foreach (var panel in model.Panels)
-        {
-            if (!string.Equals(panel.Id, currentPanelId, StringComparison.Ordinal))
-            {
-                return panel;
-            }
-        }
+    public static bool ChangesMemory(RepairSymptom symptom)
+    {
+        var scope = Scope(symptom);
+        return scope is RepairScope.Memory or RepairScope.MemoryAndScreen;
+    }
 
-        return null;
+    public static bool ChangesScreen(RepairSymptom symptom)
+    {
+        var scope = Scope(symptom);
+        return scope is RepairScope.Screen or RepairScope.MemoryAndScreen;
     }
 
     /// <summary>
-    /// The same panel family on another model. Rev6 stays Rev6 and v2 stays v2.
-    /// A model that does not have that panel uses Original.
+    /// The model whose device tree is on the card, when exactly one model owns
+    /// a matched file. A dtb.img whose bytes match files from more than one
+    /// model belongs to a board pair, so nothing is preselected.
     /// </summary>
-    public static PanelVariant MatchFamily(DeviceModel model, string panelId)
+    public static DeviceModel? PreselectedModel(DeviceCatalog catalog, IReadOnlyList<string> matchedDtbFiles)
     {
-        return model.FindPanel(panelId)
-            ?? model.FindPanel("original")
-            ?? model.Panels[0];
+        DeviceModel? found = null;
+        foreach (var model in catalog.Models)
+        {
+            if (!OwnsAny(model, matchedDtbFiles))
+            {
+                continue;
+            }
+
+            if (found is not null)
+            {
+                return null;
+            }
+
+            found = model;
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// The panel on <paramref name="model"/> whose file is in
+    /// <paramref name="matchedDtbFiles"/>, when exactly one panel matches.
+    /// </summary>
+    public static PanelVariant? PreselectedPanel(DeviceModel model, IReadOnlyList<string> matchedDtbFiles)
+    {
+        PanelVariant? found = null;
+        foreach (var panel in model.Panels)
+        {
+            if (!Lists(matchedDtbFiles, panel.Dtb))
+            {
+                continue;
+            }
+
+            if (found is not null)
+            {
+                return null;
+            }
+
+            found = panel;
+        }
+
+        return found;
+    }
+
+    private static bool OwnsAny(DeviceModel model, IReadOnlyList<string> matchedDtbFiles)
+    {
+        foreach (var panel in model.Panels)
+        {
+            if (Lists(matchedDtbFiles, panel.Dtb))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Lists(IReadOnlyList<string> files, string name)
+    {
+        foreach (var file in files)
+        {
+            if (string.Equals(file, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -44,6 +44,15 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="16" />
     </Style>
+    <Style Selector="Grid.repairChanged TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource StandoutBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Grid.repairSame TextBlock">
+      <Setter Property="Foreground" Value="#A39E94" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
   </Window.Styles>
 
   <DockPanel Margin="24">
@@ -239,46 +248,47 @@
 
       <TabItem Header="{x:Static local:WizardText.RepairTab}" IsEnabled="{Binding RepairTabEnabled}">
         <ScrollViewer>
-          <StackPanel Margin="4,12,4,4" Spacing="12">
-            <TextBlock Classes="heading" Text="{x:Static local:WizardText.RepairHeading}" />
-            <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairIntro}" />
+          <Grid Margin="4,12,4,4" ColumnDefinitions="*,Auto">
+          <StackPanel Grid.Column="0" Spacing="12">
 
-            <TextBlock Classes="heading" Text="{x:Static local:WizardText.ModelHeading}" />
-            <ListBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="devices:DeviceModel">
-                  <TextBlock Text="{Binding DisplayName}" />
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <RadioButton GroupName="symptom" Content="{x:Static local:WizardText.SymptomNoPower}" IsChecked="{Binding IsSymptomNoPower, Mode=TwoWay}" />
-            <RadioButton GroupName="symptom" Content="{x:Static local:WizardText.SymptomScreen}" IsChecked="{Binding IsSymptomScreen, Mode=TwoWay}" />
-            <RadioButton GroupName="symptom" Content="{x:Static local:WizardText.SymptomButtons}" IsChecked="{Binding IsSymptomButtons, Mode=TwoWay}" />
-            <TextBlock Classes="body" Text="{Binding RepairExplanation}" />
-
-            <StackPanel Spacing="8" IsVisible="{Binding ShowRepairMemoryChoice}">
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairMemoryChoice}" />
-              <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding RepairImageIsDdr3, Mode=TwoWay}" />
-              <RadioButton GroupName="repairddr" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding RepairImageIsDdr4, Mode=TwoWay}" />
-            </StackPanel>
-
-            <StackPanel Spacing="8" IsVisible="{Binding ShowRepairImageFallback}">
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairNoBootloaderFolder}" />
-              <Button Content="{x:Static local:WizardText.RepairChooseImage}" Command="{Binding RepairChooseImageCommand}" IsDefault="False" />
-              <TextBlock Classes="body" Text="{Binding RepairImagePath}" />
-              <StackPanel Spacing="8" IsVisible="{Binding ShowRepairAsk}">
-                <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairAskKind}" />
-                <RadioButton GroupName="repairddrfallback" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding RepairImageIsDdr3, Mode=TwoWay}" />
-                <RadioButton GroupName="repairddrfallback" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding RepairImageIsDdr4, Mode=TwoWay}" />
+            <StackPanel Spacing="8" IsVisible="{Binding IsRepairCardStep}">
+              <TextBlock Classes="heading" Text="{x:Static local:WizardText.CardHeading}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairCardNote}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.CardBody}" />
+              <TextBlock Classes="body" Text="{Binding RepairDiskMessage}" IsVisible="{Binding HasRepairDiskMessage}" />
+              <ListBox ItemsSource="{Binding RepairDisks}" SelectedItem="{Binding RepairSelectedDisk}" MaxHeight="220">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="local:DiskChoice">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Text="{Binding LargeNote}" IsVisible="{Binding HasLargeNote}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <TextBlock Classes="body" Text="{Binding RepairCardNote}" IsVisible="{Binding RepairCardPending}" />
+              <TextBlock Classes="body" Foreground="#F2B8B8" Text="{Binding RepairCardNote}" IsVisible="{Binding RepairCardFailed}" />
+              <StackPanel Spacing="4" IsVisible="{Binding ShowRepairReadout}">
+                <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.RepairColumnNow}" />
+                <TextBlock Text="{Binding ReadoutBootloader}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ReadoutOverlay}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ReadoutDtb}" TextWrapping="Wrap" />
               </StackPanel>
             </StackPanel>
 
-            <TextBlock Classes="body" Text="{Binding ModelWarning}" IsVisible="{Binding ShowRepairPanelNote}" />
-            <TextBlock Classes="body" Text="{x:Static local:WizardText.OnePanelRepair}" IsVisible="{Binding ShowOnePanelRepair}" />
+            <StackPanel Spacing="8" IsVisible="{Binding IsRepairSymptomStep}">
+              <TextBlock Classes="heading" Text="{x:Static local:WizardText.RepairSymptomHeading}" />
+              <RadioButton GroupName="repairsymptom" Content="{x:Static local:WizardText.SymptomNoPower}" IsChecked="{Binding IsRepairNoPower, Mode=TwoWay}" />
+              <RadioButton GroupName="repairsymptom" Content="{x:Static local:WizardText.SymptomScreen}" IsChecked="{Binding IsRepairScreen, Mode=TwoWay}" />
+              <RadioButton GroupName="repairsymptom" Content="{x:Static local:WizardText.SymptomButtons}" IsChecked="{Binding IsRepairButtons, Mode=TwoWay}" />
+              <RadioButton GroupName="repairsymptom" Content="{x:Static local:WizardText.SymptomMove}" IsChecked="{Binding IsRepairMove, Mode=TwoWay}" />
+            </StackPanel>
 
-            <StackPanel Spacing="8" IsVisible="{Binding ShowRepairTargets}">
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.Unpaired}" IsVisible="{Binding ShowUnpaired}" />
-              <ListBox ItemsSource="{Binding RepairTargets}" SelectedItem="{Binding RepairSelectedTarget}">
+            <StackPanel Spacing="8" IsVisible="{Binding IsRepairHandheldStep}">
+              <TextBlock Classes="heading" Text="{Binding RepairHandheldHeading}" />
+              <TextBlock Classes="body" Text="{Binding RepairHandheldBody}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairPairNote}" IsVisible="{Binding ShowRepairPairNote}" />
+              <ListBox ItemsSource="{Binding Models}" SelectedItem="{Binding RepairSelectedModel}">
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="devices:DeviceModel">
                     <TextBlock Text="{Binding DisplayName}" />
@@ -287,86 +297,105 @@
               </ListBox>
             </StackPanel>
 
-            <TextBlock FontWeight="SemiBold" Text="{x:Static local:WizardText.RepairReadout}" />
-            <TextBlock Classes="body" Text="{Binding ReadoutBootloader}" IsVisible="{Binding HasReadout}" />
-            <TextBlock Classes="body" Text="{Binding ReadoutOverlay}" />
-            <TextBlock Classes="body" Text="{Binding ReadoutDtb}" />
+            <StackPanel Spacing="8" IsVisible="{Binding IsRepairPanelStep}">
+              <TextBlock Classes="heading" Text="{x:Static local:WizardText.PanelHeading}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.PanelBody}" />
+              <ItemsControl ItemsSource="{Binding RepairPanels}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:RepairPanelChoice">
+                    <RadioButton GroupName="repairpanel" Content="{Binding DisplayName}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="body" Text="{Binding RepairPanelWarning}" />
+            </StackPanel>
 
-            <TextBlock Classes="heading" Text="{x:Static local:WizardText.CardHeading}" />
-            <TextBlock Classes="body" Text="{x:Static local:WizardText.CardBody}" />
-            <Button Content="{x:Static local:WizardText.Refresh}" Command="{Binding RepairRefreshCommand}" IsDefault="False" HorizontalAlignment="Left" />
-            <TextBlock Classes="body" Text="{Binding RepairDiskMessage}" IsVisible="{Binding HasRepairDiskMessage}" />
-            <ListBox ItemsSource="{Binding RepairDisks}" SelectedItem="{Binding RepairSelectedDisk}" MaxHeight="180">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="local:DiskChoice">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Label}" />
-                    <TextBlock Text="{Binding LargeNote}" IsVisible="{Binding HasLargeNote}" TextWrapping="Wrap" />
-                  </StackPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+            <StackPanel Spacing="8" IsVisible="{Binding IsRepairMemoryStep}">
+              <TextBlock Classes="heading" Text="{Binding RepairMemoryHeading}" />
+              <StackPanel Spacing="8" IsVisible="{Binding ShowRepairNoPower}">
+                <TextBlock Classes="body" Text="{Binding RepairMemoryBody}" />
+                <RadioButton GroupName="repairoffer" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding RepairOfferIsDdr3, Mode=TwoWay}" IsVisible="{Binding ShowRepairDdr3Offer}" />
+                <RadioButton GroupName="repairoffer" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding RepairOfferIsDdr4, Mode=TwoWay}" IsVisible="{Binding ShowRepairDdr4Offer}" />
+              </StackPanel>
+              <StackPanel Spacing="8" IsVisible="{Binding ShowRepairMove}">
+                <RadioButton GroupName="repairmove" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding MoveMemoryIsDdr4, Mode=TwoWay}" />
+                <RadioButton GroupName="repairmove" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding MoveMemoryIsDdr3, Mode=TwoWay}" />
+                <RadioButton GroupName="repairmove" Content="{x:Static local:WizardText.RepairNotSure}" IsChecked="{Binding MoveMemoryIsNotSure, Mode=TwoWay}" />
+                <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairMostAreDdr4}" />
+                <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairNotSureNote}" />
+              </StackPanel>
+              <StackPanel Spacing="8" IsVisible="{Binding ShowRepairFileFallback}">
+                <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairNoBootloaderFolder}" />
+                <TextBlock Classes="body" Text="{Binding RepairImagePath}" />
+              </StackPanel>
+            </StackPanel>
 
-            <StackPanel Spacing="8" IsVisible="{Binding ShowRepairConfirm}">
-              <TextBlock>
-                <Run Text="{x:Static local:WizardText.NameLabel}" />
-                <Run Text=" " />
-                <Run Text="{Binding RepairConfirmName}" />
-              </TextBlock>
-              <TextBlock>
-                <Run Text="{x:Static local:WizardText.SizeLabel}" />
-                <Run Text=" " />
-                <Run Text="{Binding RepairConfirmSize}" />
-              </TextBlock>
-              <TextBlock TextWrapping="Wrap">
-                <Run Text="{x:Static local:WizardText.PathLabel}" />
-                <Run Text=" " />
-                <Run Text="{Binding RepairConfirmPath}" />
-              </TextBlock>
+            <StackPanel Spacing="8" IsVisible="{Binding IsRepairConfirmStep}">
+              <TextBlock Classes="heading" Text="{x:Static local:WizardText.RepairConfirmHeading}" />
+              <TextBlock Classes="standout" Text="{x:Static local:WizardText.DoNotRemove}" IsVisible="{Binding ShowRepairDoNotRemove}" />
+              <Grid ColumnDefinitions="128,*,*" Margin="0,0,0,6">
+                <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{x:Static local:WizardText.RepairColumnNow}" Margin="12,0,8,0" />
+                <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{x:Static local:WizardText.RepairColumnAfter}" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding RepairRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:RepairCompareRow">
+                    <Grid ColumnDefinitions="128,*,*" Margin="0,2,0,2"
+                          Classes.repairChanged="{Binding Changed}"
+                          Classes.repairSame="{Binding Unchanged}">
+                      <TextBlock Text="{Binding Label}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Now}" Margin="12,0,8,0" />
+                      <TextBlock Grid.Column="2" Text="{Binding After}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="body" Text="{Binding RepairNothing}" IsVisible="{Binding HasRepairNothing}" />
               <CheckBox Content="{x:Static local:WizardText.RepairLargeCheck}"
                         IsChecked="{Binding RepairLargeConfirmed}"
                         IsVisible="{Binding ShowRepairLarge}" />
             </StackPanel>
 
-            <StackPanel Spacing="8" IsVisible="{Binding ShowDeviceSwitch}">
-              <TextBlock Classes="heading" Text="{x:Static local:WizardText.SwitchHeading}" />
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.SwitchBody}" />
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairMemoryChoice}" />
-              <RadioButton GroupName="switchmemory" Content="{x:Static local:WizardText.MemoryDdr3}" IsChecked="{Binding SwitchIsDdr3, Mode=TwoWay}" />
-              <RadioButton GroupName="switchmemory" Content="{x:Static local:WizardText.MemoryDdr4}" IsChecked="{Binding SwitchIsDdr4, Mode=TwoWay}" />
-
-              <StackPanel Spacing="8" IsVisible="{Binding ShowSwitchImageFallback}">
-                <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairNoBootloaderFolder}" />
-                <Button Content="{x:Static local:WizardText.RepairChooseImage}" Command="{Binding RepairChooseImageCommand}" IsDefault="False" HorizontalAlignment="Left" />
-                <TextBlock Classes="body" Text="{Binding RepairImagePath}" />
-              </StackPanel>
-
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.SwitchDevice}" />
-              <ListBox ItemsSource="{Binding SwitchDevices}" SelectedItem="{Binding SwitchSelectedDevice}" MaxHeight="220">
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="devices:ScreenDevice">
-                    <TextBlock Text="{Binding DisplayName}" />
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-
-              <TextBlock Classes="body" Text="{x:Static local:WizardText.SwitchPanel}" IsVisible="{Binding ShowSwitchPanels}" />
-              <ItemsControl ItemsSource="{Binding SwitchPanels}" IsVisible="{Binding ShowSwitchPanels}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="local:SwitchPanelChoice">
-                    <RadioButton GroupName="switchpanel" Content="{Binding DisplayName}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-
-              <TextBlock Classes="body" Text="{Binding SwitchNote}" IsVisible="{Binding HasSwitchNote}" />
-              <Button Content="{Binding SwitchButton}" Command="{Binding SwitchCommand}" IsDefault="False" HorizontalAlignment="Left" />
+            <StackPanel Spacing="8" IsVisible="{Binding IsRepairDoneStep}">
+              <TextBlock Classes="heading" Text="{x:Static local:WizardText.RepairDoneHeading}" />
+              <TextBlock Classes="body" Text="{Binding RepairResult}" />
+              <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairDoneNext}" />
             </StackPanel>
 
-            <Button Content="{Binding RepairButton}" Command="{Binding RepairCommand}" IsVisible="{Binding ShowRepairButton}" IsDefault="False" HorizontalAlignment="Left" />
-            <TextBlock Classes="body" Text="{Binding SwitchStatus}" />
-            <TextBlock Classes="body" Text="{Binding RepairStatus}" />
+            <TextBlock Classes="body" Foreground="#F2B8B8" Text="{Binding RepairStatus}" IsVisible="{Binding HasRepairStatus}" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="{x:Static local:WizardText.Back}" Command="{Binding RepairBackCommand}" IsVisible="{Binding ShowRepairBack}" IsDefault="False" />
+              <Button Content="{x:Static local:WizardText.Refresh}" Command="{Binding RepairRefreshCommand}" IsVisible="{Binding ShowRepairRefresh}" IsDefault="False" />
+              <Button Content="{x:Static local:WizardText.RepairChooseImage}" Command="{Binding RepairChooseImageCommand}" IsVisible="{Binding ShowRepairChooseFile}" IsDefault="False" />
+              <Button Content="{x:Static local:WizardText.Next}" Command="{Binding RepairNextCommand}" IsVisible="{Binding ShowRepairNext}" IsDefault="False" />
+              <Button Content="{x:Static local:WizardText.RepairApply}" Command="{Binding RepairApplyCommand}" IsVisible="{Binding ShowRepairApply}" IsDefault="False" />
+              <Button Content="{x:Static local:WizardText.StartOver}" Command="{Binding RepairStartOverCommand}" IsVisible="{Binding ShowRepairStartOver}" IsDefault="False" />
+            </StackPanel>
           </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="2" Margin="16,8,0,0" Width="248" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding ShowRepairSummary}">
+            <Grid ColumnDefinitions="Auto,*">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryCard}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding RepairSummaryCard}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowRepairSummaryProblem}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.RepairSummaryProblem}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding RepairSummaryProblem}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowRepairSummaryHandheld}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.RepairSummaryHandheld}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding RepairSummaryHandheld}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowRepairSummaryPanel}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryPanel}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding RepairSummaryPanel}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding ShowRepairSummaryMemory}">
+              <TextBlock Classes="summaryLabel" Text="{x:Static local:WizardText.SummaryMemory}" />
+              <TextBlock Grid.Column="1" Classes="summaryValue" Text="{Binding RepairSummaryMemory}" />
+            </Grid>
+          </StackPanel>
+          </Grid>
         </ScrollViewer>
       </TabItem>
     </TabControl>
