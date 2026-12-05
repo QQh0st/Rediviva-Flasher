@@ -24,6 +24,65 @@ public class MemoryApplyTests
     }
 
     [Fact]
+    public void A_ddr4_image_with_a_ddr3_choice_writes_the_ddr3_bootloader_and_overlay()
+    {
+        Assert.Equal(MemoryKind.Ddr4, ImageBootloader.PublishedImageKind);
+
+        using var image = SyntheticCard.Create(MemoryKind.Ddr4);
+        byte[] raw = image.ToArray();
+        using var gzip = SyntheticCard.Gzip(raw);
+        string path = Path.Combine(Path.GetTempPath(), "rediviva-ddr4-" + Guid.NewGuid().ToString("N") + ".img.gz");
+        try
+        {
+            File.WriteAllBytes(path, gzip.ToArray());
+            Assert.Equal(SyntheticCard.Ddr4Bootloader, ImageBootloader.Read(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        using var written = new MemoryStream();
+        using (var gzipWrite = SyntheticCard.Gzip(raw))
+        {
+            GzipImageWriter.Write(gzipWrite, written, progress: null);
+        }
+
+        byte[] repairCopy = written.ToArray();
+        using (var card = CardSession.Open(written))
+        {
+            var state = card.Inspect();
+            Assert.Equal(ImageBootloader.KindName(MemoryKind.Ddr4), state.BootloaderName);
+            Assert.False(state.OverlayPresent);
+            Assert.Equal(CardMemoryMatch.Opposite, RepairGate.Match(MemoryKind.Ddr3, state.BootloaderName));
+            Assert.True(RepairSwitch.MemoryDiffers(MemoryKind.Ddr3, state.BootloaderName));
+            Assert.True(RepairGate.CanSwitchMemory(
+                diskSelected: true,
+                memorySelected: true,
+                RepairGate.Match(MemoryKind.Ddr3, state.BootloaderName)));
+
+            card.Apply(MemoryKind.Ddr3, SyntheticCard.ProDtbName);
+        }
+
+        Assert.Equal(SyntheticCard.Ddr3Bootloader, BootloaderRegion.ReadTrimmed(written));
+        using (var check = CardSession.Open(written))
+        {
+            Assert.True(check.Inspect().OverlayPresent);
+            Assert.Equal("DDR3", check.Inspect().BootloaderName);
+        }
+
+        using var repairDisk = new MemoryStream(repairCopy);
+        using (var repair = CardSession.Open(repairDisk))
+        {
+            repair.ApplyMemory(MemoryKind.Ddr3);
+        }
+
+        Assert.Equal(BootloaderRegion.ReadTrimmed(written), BootloaderRegion.ReadTrimmed(repairDisk));
+        using var repairCheck = CardSession.Open(repairDisk);
+        Assert.True(repairCheck.Inspect().OverlayPresent);
+    }
+
+    [Fact]
     public void Ddr4_apply_writes_the_card_bootloader_and_removes_the_overlay()
     {
         using var disk = SyntheticCard.Create(MemoryKind.Ddr3, includeDtbImage: true);

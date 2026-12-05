@@ -8,7 +8,7 @@ Sources read for the verified facts:
 - `projects/ROCKNIX/bootloader/mkimage` — bootloader `dd bs=1K seek=8`, and the `extlinux.conf` lines.
 - `projects/ROCKNIX/devices/H700/bootloader/update.sh` — `dtb.img` is refreshed from `device_trees/$DT_ID.dtb`, and `vdd-dram` of 1.2 V selects `H700_DDR3_u-boot-sunxi-with-spl.bin` while 1.1 V selects `H700_DDR4_u-boot-sunxi-with-spl.bin`.
 - `projects/ROCKNIX/devices/H700/linux/dts/allwinner/` — the out-of-tree trees, including `rocknix-dt-id`.
-- `documentation/DEVICE-SUPPORT.md` — model table, image names `H700-DDR3` and `H700-DDR4`, and the note that a rev6 or v2 panel is the same handheld with a later 640×480 LCD.
+- `documentation/DEVICE-SUPPORT.md` — model table, one published DDR4 image, and the note that a rev6 or v2 panel is the same handheld with a later 640×480 LCD.
 - `distributions/ROCKNIX/options` — `SYSTEM_PART_START=32768` (16 MiB), `DISTRO_BOOTLABEL="ROCKNIX"`, `DISTRO_DISKLABEL="STORAGE"`, `SYSTEM_SIZE=2048`, `STORAGE_SIZE=32`.
 - `scripts/mkimage` — MBR (`msdos`) disk, FAT partition via `mformat -v ROCKNIX`, ext4 storage partition, `.please_resize_me` on that partition, then `pigz` to `.img.gz`. The bootloader is written to the disk image, not into the FAT filesystem.
 - `projects/ROCKNIX/devices/H700/options` — `PARTITION_TABLE="msdos"`.
@@ -18,9 +18,9 @@ The four base trees `rg35xx-plus`, `rg35xx-h`, `rg35xx-sp`, and `rg35xx-2024` ar
 
 ## What the wizard is for
 
-A fresh Rediviva card does not boot until `dtb.img` exists on the FAT partition. U-Boot skips the boot entry when that file is missing. The FAT partition already contains `device_trees/*.dtb` and `overlays/*.dtbo`. The wizard flashes the image, checks the read-back, then does the step a person would otherwise do by hand: copy the chosen tree to `dtb.img`, and make the bootloader and the DDR3 overlay line match.
+A fresh Rediviva card does not boot until `dtb.img` exists on the FAT partition. U-Boot skips the boot entry when that file is missing. The FAT partition already contains `device_trees/*.dtb`, `overlays/*.dtbo`, and both bootloader files. The wizard flashes the one published image, checks the read-back, then does the step a person would otherwise do by hand: copy the chosen tree to `dtb.img`, and make the bootloader and the DDR3 overlay line match the memory choice.
 
-DDR3 and DDR4 images differ in three places: the bootloader at 8 KiB, the DDR3 `FDTOVERLAYS` line, and the file name. The device-tree file list in `config.xml` is the same for both.
+Rediviva publishes one image, built for DDR4. The raw bootloader at 8 KiB in that file is the DDR4 bootloader. The memory step does not select a different image. It chooses which bootloader file from the card's `bootloader/` directory is written at 8 KiB, and whether the DDR3 `FDTOVERLAYS` line is present. A DDR3 choice on that DDR4 image is supported. The device-tree file list is the same either way.
 
 ## Window
 
@@ -37,7 +37,9 @@ The window opens on the flash wizard. Two tabs sit at the top for the whole sess
 
 ## Flash a card
 
-The flash tab is one step at a time. Back returns to the previous step and keeps the answers. The steps are Model, Panel, Memory, Image, Card, Confirm, Flash, Verify, Apply, Done.
+The flash tab is one step at a time. Back returns to the previous step and keeps the answers. The steps are Model, Panel, Memory, Image, Card, Confirm, Flash, Verify, Apply, Done. When the selected model has one panel, the Panel step is skipped in both directions and that panel is used.
+
+A compact summary sits at the top right of the wizard content, beside the step heading. It is shown once a model is chosen, and it grows as later choices are made. Each line is a short label and a value: model, panel (only when the model has more than one), memory type, the image file name, and the target card. Start over clears those choices, so the summary is empty again.
 
 ### 1. Model
 
@@ -76,7 +78,7 @@ The first two sentences match `DEVICE-SUPPORT.md`. **[inferred]** "Software cann
 
 Choices depend on the model:
 
-- RG35XX Pro and RG28XX: one choice, `Original`, already selected. Extra line: `This model has one panel. Continue.`
+- RG35XX Pro and RG28XX: one choice, `Original`, already selected. This screen is not shown. Back from the memory screen returns to the model screen.
 - RG35XX (2024), RG35XX H, RG35XX Plus: `Original` and `Rev6 panel`.
 - RG35XX SP, RG40XX H, RG40XX V: `Original` and `v2 panel`.
 
@@ -92,16 +94,11 @@ Buttons: `Back`, `Next`.
 
 Heading: `Which memory does this handheld have?`
 
-Body:
+Body, as one paragraph. The middle sentence is drawn in `#E5604D` (the `StandoutBrush` resource). The other two sentences use the normal body color.
 
-`These models shipped with either LPDDR3/DDR3 or DDR4. You need the image that matches the memory. The bootloader and the DDR3 overlay line must match each other. If they do not, the handheld does not boot.`
+`These handhelds shipped with DDR4, but a few have been reported with DDR3. Pick DDR4 unless an earlier flash already showed yours is DDR3. If the power LED doesn't come on, use the "It didn't boot" tab to switch to DDR3. You won't need to flash the card again.`
 
-How to tell, as two bullets under the heading `How to tell`:
-
-- `After a successful boot the device reports DRAM voltage. 1.2 V means DDR3. 1.1 V means DDR4.`
-- `If the handheld has never booted Rediviva, it has no on-screen way to show the memory type. Pick one image. If the repair tab's first symptom matches what you see, switch DDR there instead of flashing the whole card again.`
-
-The voltage rule and "both RAM types shipped on these models" are from the tree. **[inferred]** The second bullet is the wizard's advice. The image file name is not a way to decide. No sticker, menu, or board print in the tree tells a person the memory type before the first successful boot.
+There is no "How to tell" section on this screen. The image file is not chosen here. A DDR3 choice later writes the DDR3 bootloader from the card and adds the overlay line. It does not ask for a second image.
 
 Choices: `LPDDR3/DDR3` and `DDR4`. The internal names stay DDR3 and DDR4.
 
@@ -111,17 +108,15 @@ Buttons: `Back`, `Next`.
 
 Heading: `Choose the Rediviva image`
 
-Body: `Pick the .img.gz file for the memory type you selected. That choice decides the bootloader this write uses.`
+Body: `Pick the Rediviva .img.gz file.`
+
+The screen does not mention memory type, and it does not say which bootloader the write uses. The memory choice is applied after the image is written.
 
 The file dialog title is `Choose the Rediviva image` and the filter is `Rediviva image (*.img.gz)`.
 
-When LPDDR3/DDR3 is selected, the hint is: `This write uses the LPDDR3/DDR3 bootloader.`
+The file name is not consulted. The memory step is the decision about the bootloader and the overlay line, not about which file to open.
 
-When DDR4 is selected, the hint is: `This write uses the DDR4 bootloader.`
-
-The file name is not consulted. The memory step is the decision.
-
-`scripts/mkimage` appends the subdevice (`DDR3` or `DDR4`) and compresses with gzip, so the suffix `.img.gz` is what the file dialog filters on. `DEVICE-SUPPORT.md` names the two files `H700-DDR3` and `H700-DDR4`. A renamed file is still valid. The window does not compare the file name to the memory choice.
+`scripts/mkimage` appends `-DDR4` and compresses with gzip, so the suffix `.img.gz` is what the file dialog filters on. The published file is `Rediviva-H700.aarch64-YYYYMMDD-DDR4.img.gz`. A renamed file is still valid. The window does not compare the file name to the memory choice. The bootloader at 8 KiB inside that file is recorded as DDR4, even when the wizard will write the DDR3 bootloader afterwards.
 
 A file with no local path shows: `That file has no local path. Choose a file on this computer.`
 
@@ -175,7 +170,7 @@ Buttons: `Back`, and the erase button above. There is no default button. Enter d
 
 Heading: `Flashing`
 
-Status line while writing: `Writing the image. Do not remove the card.`
+While the image is being written, the window shows `DO NOT REMOVE THE CARD` in `#E5604D`. The status line under it is: `Writing the image. Do not remove the card.`
 
 A progress bar shows percent from bytes written against the uncompressed size. Under it, the window shows `X MB of Y GB (N%)`, then a smoothed speed in MB/s and the time remaining. The speed is an exponential average over about three seconds so a single slow chunk does not jump the number. The gzip footer stores that size modulo 4 GiB. The H700 image is a 2048 MiB system partition plus a 32 MiB storage partition plus the 16 MiB offset, so it is under 4 GiB and the footer size is the real size. If a file reports a size that is zero or smaller than the bytes already written, the bar switches to an indeterminate state and the count stays on screen.
 
@@ -189,15 +184,15 @@ Buttons on failure: `Back`. Back returns to Confirm. The phrase is cleared.
 
 Heading: `Checking the card`
 
+While the card is being checked, the window shows `DO NOT REMOVE THE CARD` in `#E5604D`. That line is hidden once the result is on screen.
+
 Body while reading: `Reading the card back and comparing it to the image.`
 
 Success: `The card matches the image.`
 
 Failure: `The card does not match the image. Do not boot it. Flash it again.`
 
-Both results show `SHA-256: {hex}`. The hash is of the uncompressed image, and the read-back covers that many bytes from the start of the disk. Bytes past the image are not part of the check.
-
-Then, on success only: `This check is the image itself. The next step writes dtb.img and may change the boot line. The card will then differ from the file. That is expected.`
+Both results show `SHA-256: {hex}`. The hash is of the uncompressed image, and the read-back covers that many bytes from the start of the disk. Bytes past the image are not part of the check. The result screen does not add a sentence about the check being the image itself.
 
 Buttons on success: `Apply model and panel`. On failure: `Back`.
 
@@ -230,7 +225,7 @@ Body:
 
 `Put the card in the handheld and turn it on by holding the power button until you see the power LED illuminate.`
 
-`The storage partition is marked to be resized on first boot. Leave the handheld on until the launcher is on screen.`
+`The first boot has additional first-time setup that will take around 1 minute and will restart once before getting to the UI. All future boots should be around 15 seconds on high quality micro sd cards.`
 
 The resize mark is `.please_resize_me` on the `STORAGE` partition, written by `scripts/mkimage`. **[inferred]** How long that takes, and any logo shown while it happens, are not described in the files read for this design.
 
@@ -242,9 +237,9 @@ Subheading: `What you should see`
 
 Those colors and the lack of a background picture are the Default theme in the Rediviva README. The done screen does not add a testing claim. The last line of the list is `A blooming pink flower`.
 
-**[inferred]** The last instruction on the screen: `If you never get a picture, open It didn't boot. Do not flash the card again until you have tried that tab.`
+**[inferred]** The last instruction on the screen: `If you never get a picture, open "It didn't boot". Do not flash the card again until you have tried that tab.`
 
-Button: `Start over`. It returns to Model and clears the image, the card, and the confirm phrase. It does not clear the device catalog.
+Button: `Start over`. It returns to Model and clears the model, the panel, the memory choice, the image, the card, and the confirm phrase. The choice summary is empty. It does not clear the device catalog.
 
 ## It didn't boot
 
@@ -272,7 +267,7 @@ Explanation: `This switches LPDDR3/DDR3 and DDR4. The bootloader and the overlay
 
 The bootloader comes from the card's own `bootloader/` directory, the same files the flash step uses. The screen asks `Which memory should this card use?` with choices `LPDDR3/DDR3` and `DDR4`.
 
-A card with no `bootloader/` directory is an older image. The screen then says `This card has no bootloader folder. Choose an image file.` and asks which memory that file matches.
+A card with no `bootloader/` directory is an older image. The screen then says `This card has no bootloader folder. Choose a bootloader file.` The button is `Choose file…`. The dialog title is `Choose a bootloader file`. It accepts a `.img.gz` or a `.bin`. The screen still asks which memory that file's bootloader matches, because a loose file does not say. The published image's bootloader at 8 KiB is the DDR4 bootloader. Choosing DDR3 on a current card uses the `bootloader/` folder and does not ask for a second image.
 
 The card list is the same as the flash tab. There is no confirm phrase. The button is `Switch the memory on {model} ({size})`. It is enabled when a disk and a target memory are picked. An unmatched bootloader does not disable it. If the card already has the memory that was picked, the status line says `This card already has the DDR3 bootloader.` or `This card already has the DDR4 bootloader.` and the button stays enabled. Disks larger than 512 GB still need the extra checkbox, with the text `This disk is larger than 512 GB. I still want to change it.`
 
@@ -322,7 +317,7 @@ Memory choices are the same radios as symptom A: `Which memory should this card 
 
 The handhelds are a list, because a card carries every tree. The rows are built from the files in that card's `device_trees/` directory. `devices.json` supplies the model name and the panel name when it lists the file. A file with no entry is a row whose label is the file name, with that same name as its only panel. Panels are radio buttons: `Which panel?` A matching panel starts selected. Picking a different handheld selects its matching panel when the card's `dtb.img` is one of that handheld's files, and the first panel otherwise.
 
-A card with no `bootloader/` directory, and a memory choice that differs from the card, asks for an image file the same way symptom A does. The question is not repeated when symptom A is already showing it.
+A card with no `bootloader/` directory, and a memory choice that differs from the card, asks for a bootloader file the same way symptom A does. The question is not repeated when symptom A is already showing it.
 
 The button writes only what differs. Its label:
 
@@ -333,7 +328,7 @@ The button writes only what differs. Its label:
 
 `{memory}` is `LPDDR3/DDR3` or `DDR4`. `{handheld, panel}` is the model name and the panel name. When those two labels are the same file name, the label is the file name once.
 
-The button is enabled when a disk is selected and at least one choice differs from the card. A disk larger than 512 GB still needs the checkbox. There is no confirm phrase. An unmatched bootloader or an unmatched `dtb.img` does not disable it once a differing choice is picked. A card with no bootloader folder cannot change memory until an image file is chosen. That does not block a screen-only change.
+The button is enabled when a disk is selected and at least one choice differs from the card. A disk larger than 512 GB still needs the checkbox. There is no confirm phrase. An unmatched bootloader or an unmatched `dtb.img` does not disable it once a differing choice is picked. A card with no bootloader folder cannot change memory until a bootloader file is chosen. That does not block a screen-only change.
 
 When the picked memory and screen are already on the card, the button stays disabled and the line under it says `This card already has this memory and screen.` Memory alone, when that is all that is picked and it already matches, says `This card already has this memory.` Screen alone says `This card already has this screen.`
 

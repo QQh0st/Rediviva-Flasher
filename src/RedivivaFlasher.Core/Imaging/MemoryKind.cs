@@ -5,7 +5,9 @@ namespace RedivivaFlasher.Core.Imaging;
 
 /// <summary>
 /// The two memory types these handhelds shipped with. DDR3 and DDR4 need
-/// different bootloaders, and only DDR3 has the overlay line.
+/// different bootloaders, and only DDR3 has the overlay line. The published
+/// image is a DDR4 build. This value picks which bootloader and overlay line
+/// are written after that image. It does not pick a second image file.
 /// </summary>
 public enum MemoryKind
 {

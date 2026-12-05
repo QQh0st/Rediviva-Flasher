@@ -15,6 +15,8 @@ public enum CardMemoryMatch
 /// When the memory switch may run. A picked disk and a picked memory are enough.
 /// An unmatched bootloader does not block the switch. A card that already has
 /// the picked memory is named in <see cref="AlreadyApplied"/> and still allowed.
+/// A DDR4 image with a DDR3 choice is <see cref="CardMemoryMatch.Opposite"/>
+/// and is allowed. The image file is not required to match the choice.
 /// </summary>
 public static class RepairGate
 {
