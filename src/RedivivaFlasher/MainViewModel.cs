@@ -428,7 +428,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
 
     public bool ShowSummaryCard => _selectedDisk is not null;
 
-    public string SummaryCard => _selectedDisk?.Disk.Name ?? "";
+    public string SummaryCard => _selectedDisk?.Disk.ChoiceSummary ?? "";
 
     public string ApplyError
     {
@@ -1008,12 +1008,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
 
     private static string MemoryWord(MemoryKind memory)
     {
-        return memory switch
-        {
-            MemoryKind.Ddr3 => WizardText.MemoryDdr3,
-            MemoryKind.Ddr4 => WizardText.MemoryDdr4,
-            _ => throw new ArgumentOutOfRangeException(nameof(memory), memory, "Unhandled memory kind."),
-        };
+        return ImageBootloader.DisplayName(memory);
     }
 }
 

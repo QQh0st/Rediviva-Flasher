@@ -39,13 +39,15 @@ The window opens on the flash wizard. Two tabs sit at the top for the whole sess
 
 The flash tab is one step at a time. Back returns to the previous step and keeps the answers. The steps are Model, Panel, Memory, Image, Card, Confirm, Flash, Verify, Apply, Done. When the selected model has one panel, the Panel step is skipped in both directions and that panel is used.
 
-A compact summary sits at the top right of the wizard content, beside the step heading. It is shown once a model is chosen, and it grows as later choices are made. Each line is a short label and a value: model, panel (only when the model has more than one), memory type, the image file name, and the target card. Start over clears those choices, so the summary is empty again.
+A compact summary sits at the top right of the wizard content, beside the step heading. It is shown once a model is chosen, and it grows as later choices are made. It is one two-column grid, so every value starts at the same position. The lines are model, panel (only when the model has more than one), memory type, the image file name, and the card. The card is its size and drive, such as `61.9 GB, PHYSICALDRIVE4`, not the reader name. Start over clears those choices, so the summary is empty again.
 
 ### 1. Model
 
 Heading: `Which handheld do you have?`
 
 Body: `If you are unsure of your model, please look for it on the device or the box it came in.`
+
+The models are in two columns, with short rows, so the heading stays on screen at the default window size. The same list is used on "It didn't boot".
 
 **[inferred]** The sentence "the name on the case is what matters" is the instruction this wizard gives. The pairs themselves are a product rule: software cannot tell 40XX H from 40XX V, Plus from 28XX, or H from Pro. The device trees do have distinct `model` and `rocknix-dt-id` values once the right tree is loaded. Nothing in the tree describes a probe that can tell those pairs apart before the user picks.
 
@@ -96,7 +98,7 @@ Heading: `Which memory does this handheld have?`
 
 Body, as one paragraph. The middle sentence is drawn in `#E5604D` (the `StandoutBrush` resource). The other two sentences use the normal body color.
 
-`These handhelds shipped with DDR4, but a few have been reported with DDR3. Pick DDR4 unless an earlier flash already showed yours is DDR3. If the power LED doesn't come on, use the "It didn't boot" tab to switch to DDR3. You won't need to flash the card again.`
+`These handhelds shipped with DDR4, but a few have been reported with LPDDR3/DDR3. Pick DDR4 unless an earlier flash already showed yours is LPDDR3/DDR3. If the power LED doesn't come on, use the "It didn't boot" tab to switch to LPDDR3/DDR3. You won't need to flash the card again.`
 
 There is no "How to tell" section on this screen. The image file is not chosen here. A DDR3 choice later writes the DDR3 bootloader from the card and adds the overlay line. It does not ask for a second image.
 
@@ -200,7 +202,7 @@ Buttons on success: `Apply model and panel`. On failure: `Back`.
 
 Heading: `Setting the model, panel, and memory`
 
-Body: `This writes the bootloader at 8 KiB, sets the DDR3 overlay line to match the memory type, and copies the chosen device tree to dtb.img. A fresh card does not boot until dtb.img exists.`
+Body: `This writes the bootloader at 8 KiB, sets the LPDDR3/DDR3 overlay line to match the memory type, and copies the chosen device tree to dtb.img. A fresh card does not boot until dtb.img exists.`
 
 The image that was just written carries the DDR4 bootloader at offset 8 KiB. This step replaces it from the card. `bootloader/H700_DDR3_u-boot-sunxi-with-spl.bin` or `bootloader/H700_DDR4_u-boot-sunxi-with-spl.bin` on the FAT partition is copied to offset 8 KiB. For LPDDR3/DDR3 the line `  FDTOVERLAYS /overlays/sun50i-h700-anbernic-rg35xx-2024-ddr3.dtbo` is inserted immediately after the `FDT /dtb.img` line. For DDR4 that line is removed. Both are read back. The device tree is `device_trees/{name}.dtb` from `devices.json`, copied to `dtb.img` on the FAT partition.
 
@@ -245,7 +247,7 @@ Button: `Start over`. It returns to Model and clears the model, the panel, the m
 
 This tab repairs a card that was already flashed. It does not write the image again. It is one step at a time, with the same Back and Next placement as Flash a card. Back returns to the previous step that path showed and keeps the answers. A model with one panel skips the panel step in both directions, and that panel is used.
 
-A compact summary sits at the top right, in the same place and style as Flash a card. It is shown once a card is chosen. The lines are the card, the problem, the handheld, the panel (only when that model has more than one and the path asks for a panel), and the memory. Start over clears every choice, so the summary is empty. It does not clear the device catalog.
+A compact summary sits at the top right, in the same place and style as Flash a card. It is one two-column grid, so every value starts at the same position. It is shown once a card is chosen. The lines are the card (its size and drive, such as `61.9 GB, PHYSICALDRIVE4`), the fix, the handheld, the panel (only when that model has more than one and the path asks for a panel), and the memory. The fix label is `Fix`. Start over clears every choice, so the summary is empty. It does not clear the device catalog.
 
 The words on this tab are **[inferred]** except where a sentence restates a verified rule. The symptom decides which later steps exist. A choice the chosen path does not need is not shown.
 
@@ -263,15 +265,17 @@ The list is the same removable-disk list as the flash tab. Button: `Refresh`.
 
 After a card is picked, the program reads it. While that read is running, the line is `Reading the card…` and Next stays off.
 
-When the read succeeds, a block headed `On the card now` shows:
+When the read succeeds, a block headed `On the card now` shows the same three rows as the confirm table: `Handheld`, `Panel`, and `Memory`. A single matched model and panel use their display names. A missing `dtb.img` is `missing`. A read that did not match one model is `not matched`. Memory is `LPDDR3/DDR3`, `DDR4`, or `not matched`.
 
-- `Bootloader: DDR3 ({sha256})` or `Bootloader: DDR4 ({sha256})` or `Bootloader: not matched ({sha256})`
-- `DDR3 overlay line: present` or `DDR3 overlay line: absent`
+Under those rows, in small grey text:
+
+- `Bootloader: LPDDR3/DDR3 ({sha256})` or `Bootloader: DDR4 ({sha256})` or `Bootloader: not matched ({sha256})`
+- `LPDDR3/DDR3 overlay line: present` or `LPDDR3/DDR3 overlay line: absent`
 - `dtb.img: {device tree file name}` or `dtb.img: not matched` or `dtb.img: missing`. When more than one file in `device_trees` has the same bytes, the line names each of them, separated by a comma and a space: `dtb.img: a.dtb, b.dtb`.
 
 The bootloader line compares the bytes at offset 8192 with both files in the card's `bootloader/` directory, `H700_DDR3_u-boot-sunxi-with-spl.bin` and `H700_DDR4_u-boot-sunxi-with-spl.bin`. The read is whole 512-byte sectors, then cut to that file's length. Trailing `0x00` bytes inside the file count. A bootloader already seen this session is compared the same way. The longest file that matches wins. When neither file matches, the line is `not matched` plus the hash of the zero-trimmed gap from 8 KiB up to the FAT partition. See Card layout.
 
-The confirm step's `On the card now` column is the handheld, the panel, and the memory taken from this same read. These three lines stay on this step. If the card has no `REDIVIVA` boot partition, or the read fails, that sentence stays on this step and Next stays off. Nothing is written.
+The confirm step's `On the card now` column is those same three rows. If the card has no `REDIVIVA` boot partition, or the read fails, that sentence stays on this step and Next stays off. Nothing is written.
 
 Button: `Next`. It stays off until the card has been read.
 
@@ -288,13 +292,15 @@ One choice:
 
 Buttons: `Back`, `Next`. Next stays off until a choice is selected.
 
+Choosing a different answer clears the handheld, the panel, and the memory from the previous answer, including those lines in the summary. Choosing the same answer keeps them. Back on its own does not clear them.
+
 ### 3a. No power light — memory only
 
 This path does not ask for a handheld or a panel. It changes only the bootloader region and the DDR3 overlay line, the same write the flash tab uses for DDR3. `dtb.img` is not touched.
 
 Heading: `Switch the memory`
 
-When the readout names DDR4, the body is `This card is set for DDR4. This switches it to LPDDR3/DDR3. The bootloader and the overlay line change. dtb.img stays as it is.` The only choice is `LPDDR3/DDR3`, already selected. When the readout names DDR3, the sentence names those two the other way around, and the only choice is `DDR4`, already selected. There is no second memory choice.
+When the readout names DDR4, the body is `This card is set for DDR4. This switches it to LPDDR3/DDR3. The bootloader and the overlay line change. dtb.img stays as it is.` When the readout names LPDDR3/DDR3, the sentence names those two the other way around. There is no radio button on this screen. Next goes to the confirm table.
 
 When the bootloader did not match, the body is `The memory on this card could not be read. Pick LPDDR3/DDR3 or DDR4. The bootloader and the overlay line change. dtb.img stays as it is.` Both choices are shown and neither is selected. Next stays off until one is picked.
 
@@ -310,7 +316,7 @@ Heading: `Which handheld do you have?`
 
 Body: `This writes dtb.img. The bootloader is not changed.`
 
-The list is every model, in the same order as Flash a card. The model whose device tree is the card's `dtb.img` starts selected, and so does that panel. When the matched files belong to more than one model, which is how a board pair shows up when those trees share bytes (RG35XX Pro and RG35XX H, RG40XX V and RG40XX H, RG28XX and RG35XX Plus), nothing starts selected.
+The list is every model, in the same two columns as Flash a card. The model whose device tree is the card's `dtb.img` starts selected, and so does that panel. When the matched files belong to more than one model, which is how a board pair shows up when those trees share bytes (RG35XX Pro and RG35XX H, RG40XX V and RG40XX H, RG28XX and RG35XX Plus), nothing starts selected.
 
 Next goes to the panel step when the model has more than one panel, and skips it when the model has one. Back from the following step skips it the same way.
 

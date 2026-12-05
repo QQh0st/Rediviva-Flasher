@@ -70,6 +70,7 @@ public sealed partial class MainViewModel
     private PanelVariant? _nowPanelVariant;
     private string _nowHandheld = WizardText.RepairUnknown;
     private string _nowPanel = WizardText.RepairUnknown;
+    private string _nowMemory = WizardText.RepairUnknown;
     private bool _updatingRepairModel;
 
     public ObservableCollection<DiskChoice> RepairDisks { get; } = [];
@@ -244,6 +245,24 @@ public sealed partial class MainViewModel
         private set => SetField(ref _readoutDtb, value);
     }
 
+    public string ReadoutHandheld
+    {
+        get => _nowHandheld;
+        private set => SetField(ref _nowHandheld, value);
+    }
+
+    public string ReadoutPanel
+    {
+        get => _nowPanel;
+        private set => SetField(ref _nowPanel, value);
+    }
+
+    public string ReadoutMemory
+    {
+        get => _nowMemory;
+        private set => SetField(ref _nowMemory, value);
+    }
+
     public bool ShowRepairReadout => _repairCardOk && ReadoutBootloader.Length > 0;
 
     public DeviceModel? RepairSelectedModel
@@ -311,6 +330,9 @@ public sealed partial class MainViewModel
     public bool ShowRepairDdr3Offer => _offerDdr3;
 
     public bool ShowRepairDdr4Offer => _offerDdr4;
+
+    /// <summary>Both memory types, when the card's memory could not be read. A known card has no radio.</summary>
+    public bool ShowRepairOfferChoice => ShowRepairNoPower && _offerDdr3 && _offerDdr4;
 
     public bool RepairOfferIsDdr3
     {
@@ -437,11 +459,11 @@ public sealed partial class MainViewModel
 
     public bool ShowRepairSummary => _repairDisk is not null;
 
-    public string RepairSummaryCard => _repairDisk?.Disk.Name ?? "";
+    public string RepairSummaryCard => _repairDisk?.Disk.ChoiceSummary ?? "";
 
-    public bool ShowRepairSummaryProblem => _repairSymptom is not null;
+    public bool ShowRepairSummaryFix => _repairSymptom is not null;
 
-    public string RepairSummaryProblem => _repairSymptom switch
+    public string RepairSummaryFix => _repairSymptom switch
     {
         RepairSymptom.NoPower => WizardText.RepairSummaryNoPower,
         RepairSymptom.BadScreen => WizardText.RepairSummaryScreen,
@@ -483,14 +505,30 @@ public sealed partial class MainViewModel
 
     private void ChooseRepairSymptom(RepairSymptom symptom)
     {
-        if (_repairSymptom == symptom)
+        bool unsure = _movePick == MovePick.NotSure;
+        var current = new RepairSelection(
+            _repairSymptom,
+            _repairModel?.Id,
+            _repairPanel?.Id,
+            unsure ? null : _repairMemory,
+            unsure);
+        var next = RepairSelection.Choose(current, symptom);
+        if (next == current)
         {
             return;
         }
 
-        _repairSymptom = symptom;
-        _repairMemory = null;
+        _repairSymptom = next.Symptom;
+        _repairModel = null;
+        _repairPanel = null;
+        _repairMemory = next.Memory;
         _movePick = MovePick.None;
+        RepairPanels.Clear();
+        _updatingRepairModel = true;
+        OnChanged(nameof(RepairSelectedModel));
+        _updatingRepairModel = false;
+        OnChanged(nameof(RepairPanelWarning));
+        ClearChosenBootloader();
         RepairStatus = "";
         RepairTouch();
     }
@@ -874,17 +912,7 @@ public sealed partial class MainViewModel
 
     private string MemoryNow()
     {
-        if (_repairDetectedName == ImageBootloader.KindName(MemoryKind.Ddr3))
-        {
-            return WizardText.MemoryDdr3;
-        }
-
-        if (_repairDetectedName == ImageBootloader.KindName(MemoryKind.Ddr4))
-        {
-            return WizardText.MemoryDdr4;
-        }
-
-        return WizardText.RepairUnknown;
+        return ReadoutMemory;
     }
 
     private async Task RepairApplyAsync()
@@ -1174,6 +1202,10 @@ public sealed partial class MainViewModel
         ReadoutBootloader = "";
         ReadoutOverlay = "";
         ReadoutDtb = "";
+        ReadoutHandheld = WizardText.RepairUnknown;
+        ReadoutPanel = WizardText.RepairUnknown;
+        ReadoutMemory = WizardText.RepairUnknown;
+        _nowPanelVariant = null;
         RepairCardFailed = true;
         RepairCardPending = false;
         RepairCardNote = message;
@@ -1189,8 +1221,9 @@ public sealed partial class MainViewModel
         RepairCardFailed = false;
         RepairCardPending = false;
         RepairCardNote = "";
-        _nowHandheld = WizardText.RepairUnknown;
-        _nowPanel = WizardText.RepairUnknown;
+        ReadoutHandheld = WizardText.RepairUnknown;
+        ReadoutPanel = WizardText.RepairUnknown;
+        ReadoutMemory = WizardText.RepairUnknown;
         _nowPanelVariant = null;
         ReadoutBootloader = "";
         ReadoutOverlay = "";
@@ -1199,38 +1232,28 @@ public sealed partial class MainViewModel
 
     private void RememberCardIdentity()
     {
-        _nowHandheld = WizardText.RepairUnknown;
-        _nowPanel = WizardText.RepairUnknown;
         _nowPanelVariant = null;
         if (_repairState is null)
         {
+            ReadoutHandheld = WizardText.RepairUnknown;
+            ReadoutPanel = WizardText.RepairUnknown;
+            ReadoutMemory = WizardText.RepairUnknown;
             return;
         }
 
-        if (_repairState.DtbImageMissing)
-        {
-            _nowHandheld = WizardText.RepairMissing;
-            _nowPanel = WizardText.RepairMissing;
-            return;
-        }
-
-        if (_catalog is null)
+        var facts = CardReadout.Facts(_catalog, _repairState);
+        ReadoutHandheld = facts.Handheld;
+        ReadoutPanel = facts.Panel;
+        ReadoutMemory = facts.Memory;
+        if (_catalog is null || _repairState.DtbImageMissing)
         {
             return;
         }
 
         var model = RepairChoice.PreselectedModel(_catalog, _repairState.MatchedDtbFiles);
-        if (model is null)
+        if (model is not null)
         {
-            return;
-        }
-
-        _nowHandheld = model.DisplayName;
-        var panel = RepairChoice.PreselectedPanel(model, _repairState.MatchedDtbFiles);
-        _nowPanelVariant = panel;
-        if (panel is not null)
-        {
-            _nowPanel = panel.DisplayName;
+            _nowPanelVariant = RepairChoice.PreselectedPanel(model, _repairState.MatchedDtbFiles);
         }
     }
 
@@ -1314,8 +1337,12 @@ public sealed partial class MainViewModel
         OnChanged(nameof(ShowRepairReadout));
         OnChanged(nameof(ShowRepairSummary));
         OnChanged(nameof(RepairSummaryCard));
-        OnChanged(nameof(ShowRepairSummaryProblem));
-        OnChanged(nameof(RepairSummaryProblem));
+        OnChanged(nameof(ShowRepairSummaryFix));
+        OnChanged(nameof(RepairSummaryFix));
+        OnChanged(nameof(ShowRepairOfferChoice));
+        OnChanged(nameof(ReadoutHandheld));
+        OnChanged(nameof(ReadoutPanel));
+        OnChanged(nameof(ReadoutMemory));
         OnChanged(nameof(ShowRepairSummaryHandheld));
         OnChanged(nameof(RepairSummaryHandheld));
         OnChanged(nameof(ShowRepairSummaryPanel));

@@ -38,8 +38,8 @@ public class RepairTests
         Assert.True(state.BootloaderMatched);
         Assert.True(state.OverlayPresent);
         Assert.Equal(SyntheticCard.ProDtbName, Assert.Single(state.MatchedDtbFiles));
-        Assert.Equal("Bootloader: DDR3 (" + state.BootloaderSha256 + ")", CardReadout.Bootloader(state));
-        Assert.Equal("DDR3 overlay line: present", CardReadout.Overlay(state));
+        Assert.Equal("Bootloader: LPDDR3/DDR3 (" + state.BootloaderSha256 + ")", CardReadout.Bootloader(state));
+        Assert.Equal("LPDDR3/DDR3 overlay line: present", CardReadout.Overlay(state));
         Assert.Equal("dtb.img: " + SyntheticCard.ProDtbName, CardReadout.Dtb(state));
     }
 
@@ -51,7 +51,7 @@ public class RepairTests
         var state = card.Inspect([]);
 
         Assert.StartsWith("Bootloader: not matched (", CardReadout.Bootloader(state));
-        Assert.Equal("DDR3 overlay line: absent", CardReadout.Overlay(state));
+        Assert.Equal("LPDDR3/DDR3 overlay line: absent", CardReadout.Overlay(state));
         Assert.Equal("dtb.img: missing", CardReadout.Dtb(state));
     }
 }

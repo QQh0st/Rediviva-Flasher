@@ -5,6 +5,7 @@ using DiscUtils.Fat;
 using DiscUtils.Streams;
 using RedivivaFlasher.Core;
 using RedivivaFlasher.Core.Devices;
+using RedivivaFlasher.Core.Disk;
 using RedivivaFlasher.Core.Imaging;
 
 namespace RedivivaFlasher.Core.Tests;
@@ -207,6 +208,95 @@ public class RepairWizardTests
         Assert.Equal(SyntheticCard.HDtb, ReadFatFile(disk, "dtb.img"));
         using var check = CardSession.Open(disk);
         Assert.False(check.Inspect().OverlayPresent);
+    }
+
+    [Fact]
+    public void A_different_symptom_clears_the_handheld_panel_and_memory()
+    {
+        var screen = new RepairSelection(
+            RepairSymptom.BadScreen,
+            "rg35xx-h",
+            "rev6",
+            MemoryKind.Ddr3,
+            Unsure: true);
+
+        Assert.Equal(screen, RepairSelection.Choose(screen, RepairSymptom.BadScreen));
+
+        var moved = RepairSelection.Choose(screen, RepairSymptom.Move);
+        Assert.Equal(RepairSymptom.Move, moved.Symptom);
+        Assert.Null(moved.ModelId);
+        Assert.Null(moved.PanelId);
+        Assert.Null(moved.Memory);
+        Assert.False(moved.Unsure);
+
+        var power = RepairSelection.Choose(screen, RepairSymptom.NoPower);
+        Assert.Equal(RepairSymptom.NoPower, power.Symptom);
+        Assert.Null(power.ModelId);
+        Assert.Null(power.PanelId);
+        Assert.Null(power.Memory);
+
+        var buttons = RepairSelection.Choose(screen, RepairSymptom.WrongButtons);
+        Assert.Null(buttons.ModelId);
+        Assert.Null(buttons.PanelId);
+        Assert.Null(buttons.Memory);
+    }
+
+    [Fact]
+    public void Plain_readout_uses_the_confirm_rows()
+    {
+        var catalog = DeviceCatalog.LoadFile(Path.Combine(AppContext.BaseDirectory, "devices.json"));
+        var pro = catalog.Find("rg35xx-pro")!;
+        var matched = new CardState(
+            "DDR4",
+            "abc",
+            BootloaderMatched: true,
+            OverlayPresent: false,
+            DtbImageMissing: false,
+            MatchedDtbFiles: [pro.Panels[0].Dtb],
+            DeviceTreeFiles: [pro.Panels[0].Dtb]);
+
+        var facts = CardReadout.Facts(catalog, matched);
+        Assert.Equal(pro.DisplayName, facts.Handheld);
+        Assert.Equal(pro.Panels[0].DisplayName, facts.Panel);
+        Assert.Equal("DDR4", facts.Memory);
+        Assert.Equal("Bootloader: DDR4 (abc)", CardReadout.Bootloader(matched));
+
+        var ddr3 = matched with { BootloaderName = "DDR3", OverlayPresent = true };
+        Assert.Equal("LPDDR3/DDR3", CardReadout.Facts(catalog, ddr3).Memory);
+        Assert.Equal("Bootloader: LPDDR3/DDR3 (abc)", CardReadout.Bootloader(ddr3));
+        Assert.Equal("LPDDR3/DDR3 overlay line: present", CardReadout.Overlay(ddr3));
+
+        var partner = catalog.Find("rg35xx-h")!;
+        var shared = matched with
+        {
+            MatchedDtbFiles = [pro.Panels[0].Dtb, partner.Panels[0].Dtb]
+        };
+        var pair = CardReadout.Facts(catalog, shared);
+        Assert.Equal(CardReadout.NotMatched, pair.Handheld);
+        Assert.Equal(CardReadout.NotMatched, pair.Panel);
+
+        var missing = matched with { DtbImageMissing = true, MatchedDtbFiles = [] };
+        var gone = CardReadout.Facts(catalog, missing);
+        Assert.Equal(CardReadout.Missing, gone.Handheld);
+        Assert.Equal(CardReadout.Missing, gone.Panel);
+        Assert.Equal("DDR4", gone.Memory);
+    }
+
+    [Fact]
+    public void Choice_summary_is_the_size_and_the_drive()
+    {
+        var disk = new DiskInfo
+        {
+            Id = @"\\.\PHYSICALDRIVE4",
+            Name = "Generic USB SD Reader",
+            SizeBytes = 61_900_000_000,
+            IsRemovable = true,
+            IsSystemDisk = false,
+            IsFixed = false
+        };
+
+        Assert.Equal("61.9 GB, PHYSICALDRIVE4", disk.ChoiceSummary);
+        Assert.DoesNotContain(disk.Name, disk.ChoiceSummary, StringComparison.Ordinal);
     }
 
     private static byte[] ReadRange(Stream disk, long offset, int count)

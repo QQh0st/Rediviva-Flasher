@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Dan Tappan
 
+using RedivivaFlasher.Core.Imaging;
+
 namespace RedivivaFlasher.Core.Devices;
 
 /// <summary>What the person saw, which decides what a repair is allowed to write.</summary>
@@ -125,5 +127,28 @@ public static class RepairChoice
         }
 
         return false;
+    }
+}
+
+/// <summary>
+/// The answers on one repair path. Choosing a different symptom drops the
+/// handheld, the panel, and the memory that belonged to the previous answer.
+/// Choosing the same symptom keeps them.
+/// </summary>
+public readonly record struct RepairSelection(
+    RepairSymptom? Symptom,
+    string? ModelId,
+    string? PanelId,
+    MemoryKind? Memory,
+    bool Unsure)
+{
+    public static RepairSelection Choose(RepairSelection current, RepairSymptom symptom)
+    {
+        if (current.Symptom == symptom)
+        {
+            return current;
+        }
+
+        return new RepairSelection(symptom, null, null, null, false);
     }
 }

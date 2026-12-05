@@ -29,14 +29,14 @@ public static class WizardText
 
     public const string MemoryHeading = "Which memory does this handheld have?";
     public const string MemoryLead =
-        "These handhelds shipped with DDR4, but a few have been reported with DDR3. ";
+        "These handhelds shipped with DDR4, but a few have been reported with LPDDR3/DDR3. ";
     public const string MemoryEmphasis =
-        "Pick DDR4 unless an earlier flash already showed yours is DDR3.";
+        "Pick DDR4 unless an earlier flash already showed yours is LPDDR3/DDR3.";
     public const string MemoryTail =
-        " If the power LED doesn't come on, use the \"It didn't boot\" tab to switch to DDR3. You won't need to flash the card again.";
+        " If the power LED doesn't come on, use the \"It didn't boot\" tab to switch to LPDDR3/DDR3. You won't need to flash the card again.";
     public const string MemoryDdr3 = "LPDDR3/DDR3";
     public const string MemoryDdr4 = "DDR4";
-    public const string Ddr3 = "DDR3";
+    public const string Ddr3 = "LPDDR3/DDR3";
     public const string Ddr4 = "DDR4";
 
     public const string ImageHeading = "Choose the Rediviva image";
@@ -75,7 +75,7 @@ public static class WizardText
 
     public const string ApplyHeading = "Setting the model, panel, and memory";
     public const string ApplyBody =
-        "This writes the bootloader at 8 KiB, sets the DDR3 overlay line to match the memory type, and copies the chosen device tree to dtb.img. A fresh card does not boot until dtb.img exists.";
+        "This writes the bootloader at 8 KiB, sets the LPDDR3/DDR3 overlay line to match the memory type, and copies the chosen device tree to dtb.img. A fresh card does not boot until dtb.img exists.";
     public const string ApplyBootloader = "Writing the bootloader…";
     public const string ApplyBootLine = "Updating the boot line…";
     public const string ApplyDtb = "Copying dtb.img…";
@@ -118,7 +118,7 @@ public static class WizardText
     public const string SymptomScreen = "The light comes on but the screen stays black or is garbled";
     public const string SymptomButtons = "The buttons do the wrong things";
     public const string SymptomMove = "I want to move this card to a different handheld";
-    public const string RepairSummaryProblem = "Problem";
+    public const string RepairSummaryFix = "Fix";
     public const string RepairSummaryHandheld = "Handheld";
     public const string RepairSummaryNoPower = "No power light";
     public const string RepairSummaryScreen = "Black or garbled screen";

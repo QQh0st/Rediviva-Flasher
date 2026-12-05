@@ -29,7 +29,7 @@ The RG34XX, RG34XX-SP, RG-SP, and RG CubeXX are not supported. Their screens are
 
 These handhelds shipped with DDR4, but a few have been reported with DDR3. Rediviva publishes one image for both. The card needs the bootloader that matches the memory, and Rediviva Flasher writes it ([documentation/DEVICE-SUPPORT.md](../documentation/DEVICE-SUPPORT.md)).
 
-Pick DDR4 unless an earlier flash already showed yours is DDR3. If the power LED doesn't come on, use the flasher's **"It didn't boot"** tab to switch to DDR3. You won't need to flash the card again ([Rediviva Flasher README](https://github.com/QQh0st/Rediviva-Flasher)).
+Pick DDR4 unless an earlier flash already showed yours is LPDDR3/DDR3. If the power LED doesn't come on, use the flasher's **"It didn't boot"** tab to switch to LPDDR3/DDR3. You won't need to flash the card again ([Rediviva Flasher README](https://github.com/QQh0st/Rediviva-Flasher)).
 
 ## Supported flashing tool
 
@@ -73,7 +73,7 @@ Windows SmartScreen may show "Windows protected your PC" the first time, because
 
 1. Pick the model. If unsure, check the name on the device or its box.
 2. Pick the panel when the model has more than one. A model with one panel skips that screen.
-3. Pick LPDDR3/DDR3 or DDR4. Pick DDR4 unless an earlier flash already showed yours is DDR3.
+3. Pick LPDDR3/DDR3 or DDR4. Pick DDR4 unless an earlier flash already showed yours is LPDDR3/DDR3.
 4. Choose the Rediviva `.img.gz` file. There is one image, and it is not chosen by memory type.
 5. Choose the card. Only removable disks are listed, and the system disk never is. Unplug any other card you want to keep.
 6. Type `yeah man, I wanna do it`, then click the erase button. Enter does not start the erase.

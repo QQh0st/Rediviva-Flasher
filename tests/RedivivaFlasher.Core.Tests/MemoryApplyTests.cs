@@ -109,7 +109,7 @@ public class MemoryApplyTests
         var error = Assert.Throws<CardException>(() => card.ApplyMemory(MemoryKind.Ddr3));
 
         Assert.Equal(CardProblem.BootloaderMissing, error.Problem);
-        Assert.Contains("Reading the DDR3 bootloader", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Reading the LPDDR3/DDR3 bootloader", error.Message, StringComparison.Ordinal);
         Assert.Equal(before, BootloaderRegion.ReadTrimmed(disk));
         Assert.False(card.Inspect().OverlayPresent);
     }

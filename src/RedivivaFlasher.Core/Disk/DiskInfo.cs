@@ -32,6 +32,28 @@ public sealed class DiskInfo
 
     public string SizeText => FormatBytes(SizeBytes);
 
+    /// <summary>
+    /// The choice summary: the size and the drive, such as "61.9 GB, PHYSICALDRIVE4".
+    /// The model string is the long reader name and is not used here.
+    /// </summary>
+    public string ChoiceSummary
+    {
+        get
+        {
+            string drive = Id;
+            if (drive.StartsWith(@"\\.\", StringComparison.Ordinal))
+            {
+                drive = drive[4..];
+            }
+            else if (drive.StartsWith(@".\", StringComparison.Ordinal))
+            {
+                drive = drive[2..];
+            }
+
+            return SizeText + ", " + drive;
+        }
+    }
+
     /// <summary>Decimal units, because that is how card capacity is sold.</summary>
     public static string FormatBytes(long bytes)
     {
