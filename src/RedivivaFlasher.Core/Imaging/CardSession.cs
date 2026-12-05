@@ -167,13 +167,13 @@ public sealed class CardSession : IDisposable
         {
             throw new CardException(
                 CardProblem.OverlayMismatch,
-                "Checking the boot line. The DDR3 overlay line is " + (overlay ? "still there" : "missing") + ".");
+                "Checking the boot line. The " + ImageBootloader.DisplayName(MemoryKind.Ddr3) + " overlay line is " + (overlay ? "still there" : "missing") + ".");
         }
     }
 
     private static string KindLabel(MemoryKind memory)
     {
-        return memory == MemoryKind.Ddr3 ? "DDR3" : "DDR4";
+        return ImageBootloader.DisplayName(memory);
     }
 
     /// <summary>True when extlinux/extlinux.conf is on the boot partition. Nothing is written.</summary>

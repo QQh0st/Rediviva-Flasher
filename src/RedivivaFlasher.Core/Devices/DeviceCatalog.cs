@@ -72,17 +72,6 @@ public sealed class DeviceCatalog
         return null;
     }
 
-    /// <summary>The paired model, or null when this model is not in an indistinguishable pair.</summary>
-    public DeviceModel? Partner(DeviceModel model)
-    {
-        if (string.IsNullOrEmpty(model.PairWith))
-        {
-            return null;
-        }
-
-        return Find(model.PairWith);
-    }
-
     private static DeviceModel ToModel(ModelFile model)
     {
         if (string.IsNullOrWhiteSpace(model.Id) || string.IsNullOrWhiteSpace(model.DisplayName))

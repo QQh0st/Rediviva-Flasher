@@ -39,7 +39,7 @@ public class BootloaderMatchTests
         Assert.Equal("DDR3", match.Name);
         Assert.Equal(Hashing.Sha256(ddr3), match.Sha256);
         Assert.Equal(
-            "Bootloader: DDR3 (" + match.Sha256 + ")",
+            "Bootloader: LPDDR3/DDR3 (" + match.Sha256 + ")",
             CardReadout.Bootloader(new CardState(match.Name, match.Sha256, match.Matched, false, true, [], [])));
     }
 
@@ -54,7 +54,7 @@ public class BootloaderMatchTests
         Assert.True(state.BootloaderMatched);
         Assert.Equal("DDR3", state.BootloaderName);
         Assert.Equal(Hashing.Sha256(SyntheticCard.Ddr3Bootloader), state.BootloaderSha256);
-        Assert.Equal("Bootloader: DDR3 (" + state.BootloaderSha256 + ")", CardReadout.Bootloader(state));
+        Assert.Equal("Bootloader: LPDDR3/DDR3 (" + state.BootloaderSha256 + ")", CardReadout.Bootloader(state));
     }
 
     /// <summary>Rejects a read whose position or length is not a whole 512-byte sector.</summary>

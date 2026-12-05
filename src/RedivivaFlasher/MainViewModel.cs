@@ -64,12 +64,15 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         EraseCommand = new AsyncRelayCommand(EraseAsync, CanErase);
         ApplyCommand = new AsyncRelayCommand(ApplyAsync, CanApply);
         StartOverCommand = new RelayCommand(StartOver, () => IsDoneStep && !IsWriting);
-        RepairRefreshCommand = new RelayCommand(RefreshRepairDisks, () => !IsWriting);
+        RepairRefreshCommand = new RelayCommand(RefreshRepairDisks, () => IsRepairCardStep && !IsWriting);
         RepairChooseImageCommand = new AsyncRelayCommand(ChooseRepairImageAsync, CanChooseRepairImage);
-        RepairCommand = new AsyncRelayCommand(RepairAsync, CanRepair);
-        SwitchCommand = new AsyncRelayCommand(SwitchAsync, CanSwitch);
+        RepairNextCommand = new RelayCommand(RepairNext, CanRepairNext);
+        RepairBackCommand = new RelayCommand(RepairBack, CanRepairBack);
+        RepairApplyCommand = new AsyncRelayCommand(RepairApplyAsync, CanRepairApply);
+        RepairStartOverCommand = new RelayCommand(RepairStartOver, () => IsRepairDoneStep && !IsWriting);
 
         LoadCatalog();
+        RefreshRepairDisks();
     }
 
     /// <summary>The window sets this to the file dialog. Null means the user cancelled.</summary>
@@ -93,8 +96,10 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     public RelayCommand StartOverCommand { get; }
     public RelayCommand RepairRefreshCommand { get; }
     public AsyncRelayCommand RepairChooseImageCommand { get; }
-    public AsyncRelayCommand RepairCommand { get; }
-    public AsyncRelayCommand SwitchCommand { get; }
+    public RelayCommand RepairNextCommand { get; }
+    public RelayCommand RepairBackCommand { get; }
+    public AsyncRelayCommand RepairApplyCommand { get; }
+    public RelayCommand RepairStartOverCommand { get; }
 
     public IReadOnlyList<DeviceModel> Models { get; private set; } = [];
 
@@ -155,7 +160,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
             OnChanged(nameof(ModelWarning));
             OnChanged(nameof(ShowOnePanel));
             Touch();
-            UpdateRepairOffer();
         }
     }
 
@@ -201,7 +205,6 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         OnChanged(nameof(SelectedPanel));
         OnChanged(nameof(PanelWarning));
         Touch();
-        UpdateRepairOffer();
     }
 
     public string ModelWarning => _selectedModel?.Warning ?? "";
@@ -425,7 +428,7 @@ public sealed partial class MainViewModel : Bindable, IDisposable
 
     public bool ShowSummaryCard => _selectedDisk is not null;
 
-    public string SummaryCard => _selectedDisk?.Disk.Name ?? "";
+    public string SummaryCard => _selectedDisk?.Disk.ChoiceSummary ?? "";
 
     public string ApplyError
     {
@@ -1000,7 +1003,12 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         EraseCommand.RaiseCanExecute();
         ApplyCommand.RaiseCanExecute();
         StartOverCommand.RaiseCanExecute();
-        SwitchCommand.RaiseCanExecute();
+        RepairTouch();
+    }
+
+    private static string MemoryWord(MemoryKind memory)
+    {
+        return ImageBootloader.DisplayName(memory);
     }
 }
 

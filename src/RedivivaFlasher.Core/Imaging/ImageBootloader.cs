@@ -24,6 +24,14 @@ public static class ImageBootloader
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unhandled memory kind."),
     };
 
+    /// <summary>The memory name on screen. The match key stays <see cref="KindName"/>.</summary>
+    public static string DisplayName(MemoryKind kind) => kind switch
+    {
+        MemoryKind.Ddr3 => "LPDDR3/DDR3",
+        MemoryKind.Ddr4 => "DDR4",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unhandled memory kind."),
+    };
+
     public static byte[] Read(string path)
     {
         using var stream = File.OpenRead(path);

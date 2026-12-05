@@ -29,7 +29,7 @@ The RG34XX, RG34XX-SP, RG-SP, and RG CubeXX are not supported. Their screens are
 
 These handhelds shipped with DDR4, but a few have been reported with DDR3. Rediviva publishes one image for both. The card needs the bootloader that matches the memory, and Rediviva Flasher writes it ([documentation/DEVICE-SUPPORT.md](../documentation/DEVICE-SUPPORT.md)).
 
-Pick DDR4 unless an earlier flash already showed yours is DDR3. If the power LED doesn't come on, use the flasher's **It didn't boot** tab to switch to DDR3. You won't need to flash the card again ([Rediviva Flasher README](https://github.com/QQh0st/Rediviva-Flasher)).
+Pick DDR4 unless an earlier flash already showed yours is LPDDR3/DDR3. If the power LED doesn't come on, use the flasher's **"It didn't boot"** tab to switch to LPDDR3/DDR3. You won't need to flash the card again ([Rediviva Flasher README](https://github.com/QQh0st/Rediviva-Flasher)).
 
 ## Supported flashing tool
 
@@ -73,19 +73,20 @@ Windows SmartScreen may show "Windows protected your PC" the first time, because
 
 1. Pick the model. If unsure, check the name on the device or its box.
 2. Pick the panel when the model has more than one. A model with one panel skips that screen.
-3. Pick LPDDR3/DDR3 or DDR4. Pick DDR4 unless an earlier flash already showed yours is DDR3.
+3. Pick LPDDR3/DDR3 or DDR4. Pick DDR4 unless an earlier flash already showed yours is LPDDR3/DDR3.
 4. Choose the Rediviva `.img.gz` file. There is one image, and it is not chosen by memory type.
 5. Choose the card. Only removable disks are listed, and the system disk never is. Unplug any other card you want to keep.
 6. Type `yeah man, I wanna do it`, then click the erase button. Enter does not start the erase.
 7. After the read-back check matches, apply the model, panel, and memory.
 
-If the handheld does not boot, the **It didn't boot** tab changes the boot files without writing the image again:
+If the handheld does not boot, the **"It didn't boot"** tab is a short wizard. It reads the card first, then asks what happened. Each answer shows only the next step that answer needs:
 
-- No power light, or nothing at all: pick the other memory type.
-- Power light on, but the screen is black or garbled: pick the other panel.
-- Buttons wrong: pick the model that shares a board with yours.
+- No power light: one screen that switches to the other memory type. It does not ask which handheld or panel.
+- The light comes on but the screen stays black or is garbled: pick the handheld and, when the model has more than one panel, the panel. This writes `dtb.img` only.
+- The buttons do the wrong things: the same screen steps. Some handhelds look alike and share a board, and picking the wrong one of a pair is the usual cause.
+- Move the card to a different handheld: pick the handheld, the panel when there is more than one, and the memory. DDR4 is already selected. Not sure uses DDR4. DDR3 can be set in the same pass as the screen.
 
-The same tab moves a card to another supported handheld by setting the memory and the screen together.
+The last step shows what is on the card now beside what will be written. Apply changes only the rows that differ. Then put the card back in the handheld and turn it on.
 
 Source: [Rediviva Flasher README](https://github.com/QQh0st/Rediviva-Flasher), version 0.4.
 

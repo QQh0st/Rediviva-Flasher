@@ -1,41 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Dan Tappan
 
-using RedivivaFlasher.Core.Devices;
 using RedivivaFlasher.Core.Imaging;
 
 namespace RedivivaFlasher.Core.Tests;
 
 public class RepairTests
 {
-    [Fact]
-    public void Other_panel_is_the_one_not_selected()
-    {
-        var catalog = DeviceCatalog.LoadFile(Path.Combine(AppContext.BaseDirectory, "devices.json"));
-        var plus = catalog.Find("rg35xx-plus")!;
-        var pro = catalog.Find("rg35xx-pro")!;
-
-        Assert.Equal("rev6", RepairChoice.OtherPanel(plus, "original")!.Id);
-        Assert.Equal("original", RepairChoice.OtherPanel(plus, "rev6")!.Id);
-        Assert.Null(RepairChoice.OtherPanel(pro, "original"));
-    }
-
-    [Fact]
-    public void Partner_keeps_the_panel_family_and_falls_back_to_original()
-    {
-        var catalog = DeviceCatalog.LoadFile(Path.Combine(AppContext.BaseDirectory, "devices.json"));
-        var plus = catalog.Find("rg35xx-plus")!;
-        var handheld = catalog.Partner(plus)!;
-        var pro = catalog.Find("rg35xx-pro")!;
-        var h = catalog.Partner(pro)!;
-
-        Assert.Equal("rg28xx", handheld.Id);
-        Assert.Equal("original", RepairChoice.MatchFamily(handheld, "rev6").Id);
-        Assert.Equal("rev6", RepairChoice.MatchFamily(h, "rev6").Id);
-        Assert.Null(catalog.Partner(catalog.Find("rg35xx-sp")!));
-        Assert.Null(catalog.Partner(catalog.Find("rg35xx-2024")!));
-    }
-
     [Fact]
     public void Gzip_image_yields_the_bootloader_at_8_kib()
     {
@@ -67,8 +38,8 @@ public class RepairTests
         Assert.True(state.BootloaderMatched);
         Assert.True(state.OverlayPresent);
         Assert.Equal(SyntheticCard.ProDtbName, Assert.Single(state.MatchedDtbFiles));
-        Assert.Equal("Bootloader: DDR3 (" + state.BootloaderSha256 + ")", CardReadout.Bootloader(state));
-        Assert.Equal("DDR3 overlay line: present", CardReadout.Overlay(state));
+        Assert.Equal("Bootloader: LPDDR3/DDR3 (" + state.BootloaderSha256 + ")", CardReadout.Bootloader(state));
+        Assert.Equal("LPDDR3/DDR3 overlay line: present", CardReadout.Overlay(state));
         Assert.Equal("dtb.img: " + SyntheticCard.ProDtbName, CardReadout.Dtb(state));
     }
 
@@ -80,7 +51,7 @@ public class RepairTests
         var state = card.Inspect([]);
 
         Assert.StartsWith("Bootloader: not matched (", CardReadout.Bootloader(state));
-        Assert.Equal("DDR3 overlay line: absent", CardReadout.Overlay(state));
+        Assert.Equal("LPDDR3/DDR3 overlay line: absent", CardReadout.Overlay(state));
         Assert.Equal("dtb.img: missing", CardReadout.Dtb(state));
     }
 }
