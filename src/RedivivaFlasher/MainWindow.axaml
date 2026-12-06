@@ -47,6 +47,12 @@
       <Setter Property="MinHeight" Value="28" />
       <Setter Property="Padding" Value="8,1" />
     </Style>
+    <Style Selector="Button.guide">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
     <Style Selector="TextBlock.standout">
       <Setter Property="Foreground" Value="{StaticResource StandoutBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
@@ -82,6 +88,10 @@
             <StackPanel Spacing="8" IsVisible="{Binding IsModelStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.ModelHeading}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.ModelBody}" />
+              <Button Classes="guide"
+                      Content="{x:Static local:WizardText.GuideLink}"
+                      Command="{Binding OpenGuideCommand}"
+                      IsDefault="False" />
               <TextBlock Classes="body" Foreground="#F2B8B8" Text="{Binding CatalogError}" IsVisible="{Binding HasCatalogError}" />
               <ListBox Classes="models" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}">
                 <ListBox.ItemsPanel>
@@ -259,6 +269,10 @@
             <StackPanel Spacing="8" IsVisible="{Binding IsRepairCardStep}">
               <TextBlock Classes="heading" Text="{x:Static local:WizardText.CardHeading}" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.RepairCardNote}" />
+              <Button Classes="guide"
+                      Content="{x:Static local:WizardText.GuideLink}"
+                      Command="{Binding OpenRepairGuideCommand}"
+                      IsDefault="False" />
               <TextBlock Classes="body" Text="{x:Static local:WizardText.CardBody}" />
               <TextBlock Classes="body" Text="{Binding RepairDiskMessage}" IsVisible="{Binding HasRepairDiskMessage}" />
               <ListBox ItemsSource="{Binding RepairDisks}" SelectedItem="{Binding RepairSelectedDisk}" MaxHeight="160">

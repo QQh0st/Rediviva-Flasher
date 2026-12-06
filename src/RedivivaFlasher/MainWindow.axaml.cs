@@ -17,7 +17,24 @@ public partial class MainWindow : Window
         var wizard = new MainViewModel(DiskBackends.Create(), Elevation.Current());
         wizard.PickImage = () => PickImageAsync(WizardText.ImageDialogTitle, ["*.img.gz"]);
         wizard.PickRepairImage = () => PickImageAsync(WizardText.RepairDialogTitle, ["*.img.gz", "*.bin"]);
+        wizard.OpenUrl = OpenInBrowser;
         DataContext = wizard;
+    }
+
+    private void OpenInBrowser(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        var launcher = TopLevel.GetTopLevel(this)?.Launcher;
+        if (launcher is null)
+        {
+            return;
+        }
+
+        _ = launcher.LaunchUriAsync(uri);
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)

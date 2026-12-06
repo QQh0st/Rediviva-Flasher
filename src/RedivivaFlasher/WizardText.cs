@@ -16,6 +16,13 @@ public static class WizardText
     public const string FlashTab = "Flash a card";
     public const string RepairTab = "It didn't boot";
 
+    /// <summary>The illustrated guide. The repair link is this URL plus its section anchor.</summary>
+    public const string GuideUrl =
+        "https://github.com/QQh0st/Rediviva-Flasher/blob/main/docs/flashing.md";
+
+    public const string GuideRepairUrl = GuideUrl + "#it-didnt-boot";
+    public const string GuideLink = "Step-by-step guide";
+
     public const string ModelHeading = "Which handheld do you have?";
     public const string ModelBody =
         "If you are unsure of your model, please look for it on the device or the box it came in.\n";
