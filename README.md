@@ -1,6 +1,10 @@
 # Rediviva Flasher
 
+New here? Follow the [step-by-step guide with pictures](docs/flashing.md).
+
 Rediviva Flasher is a Windows program that writes the Rediviva image to a micro SD card and sets the boot files for a 640×480 Allwinner H700 handheld.
+
+![Choose the handheld](docs/images/flash-a-card/01-choose-handheld.png)
 
 ## Handhelds
 
@@ -14,10 +18,6 @@ Rediviva Flasher is a Windows program that writes the Rediviva image to a micro 
 - RG35XX Plus
 
 RG35XX Pro and RG28XX have one panel. The others have an original panel and a later one (Rev6 or v2). Some pairs share a board, and the program cannot tell them apart: RG35XX Pro and RG35XX H, RG40XX V and RG40XX H, RG28XX and RG35XX Plus. Use the name on the case.
-
-## How to flash
-
-Pick the handheld, the panel when the model has more than one, the memory, the Rediviva `.img.gz` file, and the card. Confirm the erase, then apply the model, panel, and memory. The downloads, the checks, and the first boot are in [docs/flashing.md](docs/flashing.md).
 
 ## Memory
 

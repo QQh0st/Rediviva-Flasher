@@ -70,6 +70,8 @@ public sealed partial class MainViewModel : Bindable, IDisposable
         RepairBackCommand = new RelayCommand(RepairBack, CanRepairBack);
         RepairApplyCommand = new AsyncRelayCommand(RepairApplyAsync, CanRepairApply);
         RepairStartOverCommand = new RelayCommand(RepairStartOver, () => IsRepairDoneStep && !IsWriting);
+        OpenGuideCommand = new RelayCommand(() => OpenUrl?.Invoke(WizardText.GuideUrl));
+        OpenRepairGuideCommand = new RelayCommand(() => OpenUrl?.Invoke(WizardText.GuideRepairUrl));
 
         LoadCatalog();
         RefreshRepairDisks();
@@ -77,6 +79,9 @@ public sealed partial class MainViewModel : Bindable, IDisposable
 
     /// <summary>The window sets this to the file dialog. Null means the user cancelled.</summary>
     public Func<Task<string?>>? PickImage { get; set; }
+
+    /// <summary>The window sets this to open a guide URL in the default browser.</summary>
+    public Action<string>? OpenUrl { get; set; }
 
     public bool IsElevated { get; }
 
@@ -100,6 +105,8 @@ public sealed partial class MainViewModel : Bindable, IDisposable
     public RelayCommand RepairBackCommand { get; }
     public AsyncRelayCommand RepairApplyCommand { get; }
     public RelayCommand RepairStartOverCommand { get; }
+    public RelayCommand OpenGuideCommand { get; }
+    public RelayCommand OpenRepairGuideCommand { get; }
 
     public IReadOnlyList<DeviceModel> Models { get; private set; } = [];
 
