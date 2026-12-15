@@ -31,9 +31,9 @@ The window opens on the flash wizard. Two tabs sit at the top for the whole sess
 - `Flash a card`
 - `It didn't boot`
 
-**[inferred]** The short line under the title, on every screen: `Version 0.4. Windows. For 640×480 H700 handhelds.`
+**[inferred]** The short line under the title, on every screen. The Windows build says `Version 0.4. Windows. For 640×480 H700 handhelds.` The Linux build says `Version 0.4. Linux. For 640×480 H700 handhelds.`
 
-**[inferred]** If the process is not elevated, a banner stays visible: `This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.` The flash and repair buttons stay disabled until the program is elevated. The app manifest asks for elevation, so a normal double-click should already be elevated.
+**[inferred]** If the process cannot write a card, a banner stays visible and the flash and repair buttons stay off. On Windows the banner is `This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.` The app manifest asks for elevation, so a normal double-click should already be elevated. On Linux the window stays the normal user. The banner is `Writing the card needs pkexec from polkit. It was not found, so the write buttons stay off. The window itself does not run as root.` It shows when `pkexec` is not on `PATH`.
 
 ## Flash a card
 
@@ -463,12 +463,14 @@ The file has `version` (this version is `1`) and `models`. Each model has:
 
 ## Platform split
 
-Image decode, FAT edits, detection, the device catalog, and the safety decision live in `RedivivaFlasher.Core`. They take streams and a disk description. They do not call Windows.
+Image decode, FAT edits, detection, the device catalog, and the safety decision live in `RedivivaFlasher.Core`. They take streams and a disk description. They do not call Windows or Linux.
 
-The Windows program implements a disk backend behind an interface: list disks, and open a write session that has already locked and dismounted volumes. A later Linux backend can implement the same interface. This version does not include that backend, an AppImage, or macOS.
+The Windows backend lists disks and opens a write session that has already locked and dismounted volumes. It may follow the shape of ROCKNIX ImageBurner (GPL-2.0): WMI for the disk list, and `CreateFile` plus `FSCTL_LOCK_VOLUME` and `FSCTL_DISMOUNT_VOLUME` before the raw write. Files that adapt that approach say so in the file header.
 
-The card writer may follow the shape of ROCKNIX ImageBurner (GPL-2.0): WMI for the disk list, and `CreateFile` plus `FSCTL_LOCK_VOLUME` and `FSCTL_DISMOUNT_VOLUME` before the raw write. Files that adapt that approach say so in the file header.
+The Linux backend implements the same interface. It reads `/sys/block` and lists whole disks only. USB card readers are included, and so are built-in SD readers (`mmcblkN`), even when `removable` is 0. `mmcblkNboot*` and `mmcblkNrpmb` are not. Loop, ram, zram, dm, md, and optical devices are not. The disk that holds `/` or another system mount is not. The id shown to the user is the stable `/dev/disk/by-id/` name when one exists, otherwise `/dev/<name>`. `OpenForRead` and `OpenForWrite` read that disk again and run `DiskSafety` before use. A write also requires the size and the id to still match what was confirmed. Every mounted partition is unmounted first (`udisksctl unmount` when it is present, otherwise `umount`). If one of them stays mounted, nothing is written. Raw I/O asks for `O_DIRECT` and sector-aligned buffers. If the device refuses `O_DIRECT`, the stream falls back to buffered I/O and drops the cache before a verifying read. A short bootloader does not tear the last sector: the extra bytes are read, the file is copied over the front, and the tail is written back. The write session ends with `fsync`, then `BLKRRPART`.
+
+The window does not run as root. A write starts this same binary with `pkexec`, passing `--disk-helper` and the path of a private Unix socket. The helper connects as root, checks that the other end is the user who launched `pkexec`, lists the disk itself, and runs `DiskSafety` again. It does not trust the removable or system flags the window sent. Dismissing the password prompt closes `pkexec` and writes nothing. A missing `pkexec`, a missing polkit agent, or a refused password stops the same way, with a message that says nothing was written. A separate helper binary was not added: the AppImage would then have two programs, and the safety code would live in both. udisks2 was not used for the write. It can unmount and it can open a device after a polkit check, and the Linux backend does call `udisksctl unmount` when that tool is on `PATH`, but the image write is a long raw copy that is easier to keep in this short-lived process. An AppImage is started again with `--appimage-extract-and-run`, because the mounted AppImage is owned by the user and `pkexec` cannot run the file inside it. macOS is not included.
 
 ## Out of scope
 
-Reading or backing up a stock card, detecting DDR from boot0, a Linux backend, an AppImage, code signing, and downloading an image from a release feed.
+Reading or backing up a stock card, detecting DDR from boot0, code signing, and downloading an image from a release feed.

@@ -10,7 +10,13 @@ namespace RedivivaFlasher;
 public static class WizardText
 {
     public const string WindowTitle = "Rediviva Flasher";
+#if LINUX_DISK
+    public const string VersionLine = "Version 0.4. Linux. For 640×480 H700 handhelds.";
+#elif WINDOWS_DISK
     public const string VersionLine = "Version 0.4. Windows. For 640×480 H700 handhelds.";
+#else
+    public const string VersionLine = "Version 0.4. For 640×480 H700 handhelds.";
+#endif
 #if LINUX_DISK
     public const string AdminBanner =
         "Writing the card needs pkexec from polkit. It was not found, so the write buttons stay off. The window itself does not run as root.";

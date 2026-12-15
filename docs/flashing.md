@@ -44,12 +44,12 @@ These handhelds shipped with DDR4, and a few have been reported with LPDDR3/DDR3
 
 ## What to download
 
-1. Rediviva Flasher, from <https://github.com/QQh0st/Rediviva-Flasher/releases>. Download the Windows zip and the `.sha256` file next to it. The program's title line says Version 0.4.
+1. Rediviva Flasher, from <https://github.com/QQh0st/Rediviva-Flasher/releases>. On Windows, download the zip and the `.sha256` file next to it. On Linux, download the AppImage and its `.sha256` file. The [README](../README.md) has the Linux install steps. The program's title line says Version 0.4.
 2. The Rediviva image, from <https://github.com/QQh0st/Rediviva/releases>. The file is named `Rediviva-H700.aarch64-YYYYMMDD-DDR4.img.gz`, with the build date in place of `YYYYMMDD`, plus its `.sha256` file.
 
 There is one image for every handheld. The `-DDR4` name does not mean you need a second file for LPDDR3/DDR3. Do not unpack the `.img.gz`. The flasher reads it as it is.
 
-A card written by a plain image writer, such as balenaEtcher or Raspberry Pi Imager, does not get the model, panel, and memory files the handheld needs, so it does not boot. Use Rediviva Flasher.
+A card written by a plain image writer, such as balenaEtcher or Raspberry Pi Imager, does not get the model, panel, and memory files the handheld needs, so it does not boot. Rediviva Flasher is highly recommended, but for the skilled, it can be done manually by following [these steps](manual-flashing.md) in PowerShell/Terminal.
 
 ## Check the downloads
 
@@ -276,7 +276,7 @@ The window text is Version 0.4. The confirm line is `yeah man, I wanna do it`, a
 
 The same layout, typed out for a terminal or for PowerShell, is in [Manual flashing](manual-flashing.md).
 
-`devices.json` at the root of this repo is the handheld list. The build copies it next to `RedivivaFlasher.exe`, and the program reads that copy from the folder it starts in.
+`devices.json` at the root of this repo is the handheld list. The build copies it next to `RedivivaFlasher.exe`, and the Linux AppImage carries the same file next to the program. The program reads that copy from the folder it starts in.
 
 The image name comes from the Rediviva firmware build. The date is `OS_VERSION` in [`distributions/Rediviva/version`](https://github.com/QQh0st/Rediviva/blob/main/distributions/Rediviva/version). [`scripts/mkimage`](https://github.com/QQh0st/Rediviva/blob/main/scripts/mkimage) appends `-DDR4` and compresses the file to `.img.gz`. There is no second image. The device trees are listed in [`projects/Rediviva/config.xml`](https://github.com/QQh0st/Rediviva/blob/main/projects/Rediviva/config.xml), and [`scripts/check-h700-support`](https://github.com/QQh0st/Rediviva/blob/main/scripts/check-h700-support) fails the build if that list changes. How the image is built is in [`scripts/image`](https://github.com/QQh0st/Rediviva/blob/main/scripts/image).
 
