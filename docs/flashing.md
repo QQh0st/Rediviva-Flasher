@@ -17,6 +17,7 @@ Writing the image erases the whole card. Copy off saves, save states, and ROMs f
 - [SSH and Samba](#ssh-and-samba)
 - [Coming from another OS](#coming-from-another-os)
 - [Technical notes](#technical-notes)
+- [Advanced manual steps](manual-flashing.md)
 
 ## Supported handhelds
 
@@ -272,6 +273,8 @@ Back up everything on the card first: saves, save states, ROMs, BIOS files, and 
 The window text is Version 0.4. The confirm line is `yeah man, I wanna do it`, and the erase button is labeled with the disk name and size. None of the buttons is the default button, so Enter does not start a write. A repair does not ask for the confirm line. It uses the table and **Apply**.
 
 **Apply model and panel** runs only after the read-back matches. It writes the bootloader, sets the LPDDR3/DDR3 overlay line to match the memory you picked, and copies the chosen device tree to `dtb.img`. A fresh card does not boot until `dtb.img` exists. The no-power repair changes the bootloader and the overlay line and leaves `dtb.img` alone. The black-screen and wrong-buttons repairs replace `dtb.img` only. Moving a card can change both, and **Not sure** on that path is DDR4. If the card has no bootloader folder, a memory change asks you to choose a bootloader file.
+
+The same layout, typed out for a terminal or for PowerShell, is in [Manual flashing](manual-flashing.md).
 
 `devices.json` at the root of this repo is the handheld list. The build copies it next to `RedivivaFlasher.exe`, and the program reads that copy from the folder it starts in.
 

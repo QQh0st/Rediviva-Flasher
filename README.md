@@ -23,6 +23,10 @@ RG35XX Pro and RG28XX have one panel. The others have an original panel and a la
 
 These handhelds shipped with DDR4, and a few have been reported with LPDDR3/DDR3. Rediviva publishes one image, built for DDR4. Pick DDR4 unless an earlier flash already showed yours is LPDDR3/DDR3. Choosing LPDDR3/DDR3 writes the DDR3 bootloader and its overlay line onto that same image. If the power LED does not come on, the "It didn't boot" tab can switch to LPDDR3/DDR3 without flashing the card again.
 
+## Doing it by hand
+
+[Manual flashing](docs/manual-flashing.md) is the same card layout, for a terminal or for PowerShell.
+
 ## License
 
 GPL-2.0-only. See [LICENSE](LICENSE).
