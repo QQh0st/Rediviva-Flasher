@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rediviva Flasher
+Comment=Write a Rediviva card for a 640x480 H700 handheld
+Exec=RedivivaFlasher
+Icon=rediviva-flasher
+Categories=Utility;
+Terminal=false

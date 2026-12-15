@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Dan Tappan
+#
+# AppImage entry. The runtime mounts or extracts this directory and runs
+# AppRun. devices.json sits next to the program, which is where the app reads it.
+
+HERE=$(dirname "$(readlink -f "$0")")
+exec "$HERE/usr/bin/RedivivaFlasher" "$@"
