@@ -25,17 +25,17 @@ These handhelds shipped with DDR4, and a few have been reported with LPDDR3/DDR3
 
 ## Linux
 
-Download `RedivivaFlasher-0.4.0-linux-x64.AppImage` and the `.sha256` file beside it from the [releases](https://github.com/QQh0st/Rediviva-Flasher/releases).
+Download `RedivivaFlasher-0.5.0-linux-x64.AppImage` and the `.sha256` file beside it from the [releases](https://github.com/QQh0st/Rediviva-Flasher/releases).
 
 ```bash
-chmod +x RedivivaFlasher-0.4.0-linux-x64.AppImage
-sha256sum -c RedivivaFlasher-0.4.0-linux-x64.AppImage.sha256
+chmod +x RedivivaFlasher-0.5.0-linux-x64.AppImage
+sha256sum -c RedivivaFlasher-0.5.0-linux-x64.AppImage.sha256
 ```
 
 The line from `sha256sum -c` should end in `OK`. The runtime inside this AppImage is linked statically, so libfuse2 does not have to be installed. Newer Ubuntu releases leave that library out, and an older AppImage will not start without it. If this file still cannot mount, run:
 
 ```bash
-./RedivivaFlasher-0.4.0-linux-x64.AppImage --appimage-extract-and-run
+./RedivivaFlasher-0.5.0-linux-x64.AppImage --appimage-extract-and-run
 ```
 
 Writing a card asks for your password through `pkexec` and polkit. The window stays your user. If `pkexec` is not installed, or no polkit agent is running, the write buttons stay off.
