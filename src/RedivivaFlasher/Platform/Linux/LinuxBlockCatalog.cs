@@ -102,6 +102,8 @@ internal static class LinuxBlockCatalog
     /// The disk the caller confirmed, read again from a fresh list.
     /// A write also requires the size to still match. The id match is the
     /// identity: a disk that is no longer listed cannot be opened.
+    /// The id is already the by-id name or /dev/name. This method does not
+    /// resolve symlinks. ChooseDeviceId followed those links while listing.
     /// </summary>
     public static DiskInfo RequireCurrent(
         IReadOnlyList<DiskInfo> listed,
@@ -382,35 +384,18 @@ internal static class LinuxBlockCatalog
 
     private static bool IsUsb(string blockDirectory)
     {
-        string devicePath = Path.Combine(blockDirectory, "device");
-        string raw = "";
-        try
+        // /sys/block/sdc is a symlink into /sys/devices/.../block/sdc.
+        // device is a relative symlink from that real directory, usually
+        // ../../../12:0:0:1. Joining that text onto /sys/block/sdc and
+        // collapsing ".." walks up to / and never sees the usb2 directory.
+        string? realBlock = RealPath(blockDirectory);
+        if (realBlock is null)
         {
-            raw = new FileInfo(devicePath).LinkTarget ?? "";
-        }
-        catch (IOException)
-        {
-            raw = "";
-        }
-
-        if (PathHasUsb(raw))
-        {
-            return true;
+            return false;
         }
 
-        string? current = null;
-        if (raw.Length > 0)
-        {
-            current = Path.IsPathRooted(raw)
-                ? raw
-                : Path.GetFullPath(Path.Combine(blockDirectory, raw));
-        }
-        else if (Directory.Exists(devicePath))
-        {
-            current = devicePath;
-        }
-
-        for (int hop = 0; current is not null && hop < 16; hop++)
+        string? current = ResolvedDevice(realBlock);
+        for (int hop = 0; current is not null && hop < 24; hop++)
         {
             string modalias = Path.Combine(current, "modalias");
             if (File.Exists(modalias))
@@ -428,7 +413,7 @@ internal static class LinuxBlockCatalog
             }
 
             string? parent = Path.GetDirectoryName(current);
-            if (parent is null || parent == current)
+            if (string.IsNullOrEmpty(parent) || parent == current)
             {
                 break;
             }
@@ -437,6 +422,135 @@ internal static class LinuxBlockCatalog
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// The device directory the block's device link points at. The link is
+    /// resolved from <paramref name="realBlock"/>, which has already had its
+    /// own symlinks followed.
+    /// </summary>
+    private static string? ResolvedDevice(string realBlock)
+    {
+        string devicePath = Path.Combine(realBlock, "device");
+        string raw;
+        try
+        {
+            raw = new FileInfo(devicePath).LinkTarget ?? "";
+        }
+        catch (IOException)
+        {
+            raw = "";
+        }
+
+        if (raw.Length > 0)
+        {
+            return Path.IsPathRooted(raw)
+                ? RealPath(raw)
+                : RealPath(Path.Combine(realBlock, raw));
+        }
+
+        if (Directory.Exists(devicePath))
+        {
+            return RealPath(devicePath);
+        }
+
+        return realBlock;
+    }
+
+    /// <summary>
+    /// The path after every symlink has been followed, the way readlink -f
+    /// does it. A relative target is joined to the directory that contains
+    /// the link, after that directory has been resolved. Path.GetFullPath is
+    /// only used once the directory is real, so ".." stays inside it.
+    /// </summary>
+    private static string? RealPath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        string absolute = Path.IsPathRooted(path) ? path : Path.GetFullPath(path);
+        return WalkReal(absolute, 0);
+    }
+
+    private static string? WalkReal(string absolute, int hops)
+    {
+        string root = Path.GetPathRoot(absolute) ?? "/";
+        string body = absolute.Length > root.Length ? absolute[root.Length..] : "";
+        string[] segments = body.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        string built = root.TrimEnd('/', '\\');
+        if (built.Length == 0)
+        {
+            built = "/";
+        }
+
+        for (int i = 0; i < segments.Length; i++)
+        {
+            string segment = segments[i];
+            if (segment.Length == 0 || segment == ".")
+            {
+                continue;
+            }
+
+            if (segment == "..")
+            {
+                if (built != "/")
+                {
+                    string? parent = Path.GetDirectoryName(built);
+                    built = string.IsNullOrEmpty(parent) ? "/" : parent;
+                }
+
+                continue;
+            }
+
+            string next = built == "/" ? "/" + segment : Path.Combine(built, segment);
+            string? link;
+            try
+            {
+                link = new FileInfo(next).LinkTarget;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+
+            if (link is null)
+            {
+                built = next;
+                continue;
+            }
+
+            if (++hops > 40)
+            {
+                return null;
+            }
+
+            var restarted = new StringBuilder();
+            if (Path.IsPathRooted(link))
+            {
+                restarted.Append(link);
+            }
+            else
+            {
+                restarted.Append(built);
+                restarted.Append('/');
+                restarted.Append(link);
+            }
+
+            for (int j = i + 1; j < segments.Length; j++)
+            {
+                restarted.Append('/');
+                restarted.Append(segments[j]);
+            }
+
+            // built has no symlink left in it, so collapsing ".." here stays
+            // in that real directory. The next walk follows whatever the
+            // link landed on.
+            return WalkReal(Path.GetFullPath(restarted.ToString()), hops);
+        }
+
+        return built;
     }
 
     /// <summary>A path segment "usb" or "usb1", which is how sysfs names a USB bus.</summary>
@@ -574,30 +688,17 @@ internal static class LinuxBlockCatalog
 
     private static string? FinalFileName(string path)
     {
-        string current = path;
-        for (int hop = 0; hop < 8; hop++)
+        // by-id and by-uuid links are relative (../../sda1). Resolve them
+        // from the real directory that holds the link, same as the block
+        // device link. A missing /dev node still yields its file name.
+        string? real = RealPath(path);
+        if (real is null)
         {
-            string? link;
-            try
-            {
-                link = new FileInfo(current).LinkTarget;
-            }
-            catch (IOException)
-            {
-                return null;
-            }
-
-            if (link is null)
-            {
-                return Path.GetFileName(current);
-            }
-
-            current = Path.IsPathRooted(link)
-                ? link
-                : Path.GetFullPath(Path.Combine(Path.GetDirectoryName(current) ?? "/", link));
+            return null;
         }
 
-        return Path.GetFileName(current);
+        string name = Path.GetFileName(real);
+        return name.Length == 0 ? null : name;
     }
 
     private static string ReadTrim(string path)

@@ -8,8 +8,9 @@ using RedivivaFlasher.Platform.Linux;
 namespace RedivivaFlasher.Linux.Tests;
 
 /// <summary>
-/// A fake /sys/block. The files and symlinks match what the kernel publishes,
-/// and nothing here is a real device.
+/// A fake /sys/block. Each disk is a symlink into sys/devices/.../block/name,
+/// and device is a relative symlink from that real directory. That is how
+/// the kernel publishes a disk. Nothing here is a real device.
 /// </summary>
 public class LinuxBlockCatalogTests : IDisposable
 {
@@ -22,9 +23,11 @@ public class LinuxBlockCatalogTests : IDisposable
         _root = Path.Combine(Path.GetTempPath(), "rediviva-sysfs-" + Guid.NewGuid().ToString("N"));
         _block = Path.Combine(_root, "sys", "block");
         _byId = Path.Combine(_root, "dev", "disk", "by-id");
+        Directory.CreateDirectory(_block);
         Directory.CreateDirectory(_byId);
 
-        // USB card reader. removable=1, and a by-id name that should win over wwn-.
+        // USB card reader. The block entry is a symlink, and device is relative.
+        // removable=1, and a by-id name that should win over wwn-.
         AddUsb("sda", 32_000_000_000, "1", "usb1", "Generic", "Flash Reader   ", "usb-Generic_Flash_Reader-0:0");
         File.CreateSymbolicLink(
             Path.Combine(_byId, "wwn-0x5000cca0deadbeef"),
@@ -52,6 +55,14 @@ public class LinuxBlockCatalogTests : IDisposable
         // USB reader that reports removable=0, larger than 512 GB.
         long big = (ImageLayout.LargeDiskBytes / 512 + 1) * 512;
         AddUsb("sdb", big, "0", "usb2", "Big", "Reader", "usb-Big_Reader-0:0");
+
+        // The reported reader. device/type is 0, removable is 1, and there is
+        // no modalias on the SCSI device. usb2 is only a parent of the real path.
+        // The empty slot on the same reader has no media, so its size is 0.
+        string reader =
+            "pci0000:00/0000:00:02.1/0000:05:00.0/0000:06:08.0/0000:0c:00.0/0000:0d:0c.0/0000:14:00.0/usb2/2-6/2-6:1.0/host12/target12:0:0";
+        AddReader(reader + "/12:0:0:1", "sdc", 57_600_000_000, "USB3.0 CRW -SD");
+        AddReader(reader + "/12:0:0:0", "sdf", 0, "USB3.0 CRW -SD");
 
         // USB disk that holds /boot. Removable, and still the system disk.
         AddUsb("sdd", 16_000_000_000, "1", "usb3", "Boot", "Disk", "usb-Boot_Disk-0:0");
@@ -90,6 +101,27 @@ public class LinuxBlockCatalogTests : IDisposable
         Assert.False(disk.IsSystemDisk);
         Assert.True(DiskSafety.CheckList(disk).Allowed);
         Assert.Equal(disk.SizeText + ", " + disk.Id, disk.ChoiceSummary);
+    }
+
+    [Fact]
+    public void A_usb_sd_reader_behind_a_block_symlink_is_listed()
+    {
+        // Resolving device from the /sys/block path, instead of the real
+        // directory, climbs out of sys and misses usb2. The reader is then
+        // left off the list.
+        DiskInfo disk = One(Listed(), d => d.Id == "/dev/sdc");
+
+        Assert.Equal("USB3.0 CRW -SD", disk.Name);
+        Assert.Equal(57_600_000_000, disk.SizeBytes);
+        Assert.True(disk.IsRemovable);
+        Assert.False(disk.IsFixed);
+        Assert.False(disk.IsSystemDisk);
+        Assert.True(DiskSafety.CheckList(disk).Allowed);
+
+        DiskInfo empty = One(All(), d => d.Id == "/dev/sdf");
+        Assert.Equal(0, empty.SizeBytes);
+        Assert.Equal("This disk has no size.", DiskSafety.CheckList(empty).Reason);
+        Assert.DoesNotContain(Listed(), d => d.Id == "/dev/sdf");
     }
 
     [Fact]
@@ -320,44 +352,64 @@ public class LinuxBlockCatalogTests : IDisposable
         string model,
         string? byId)
     {
-        string dir = AddPlain(name, bytes, removable, null);
-        string target = Path.Combine(_root, "devices", usbBus, "1-1", "host0", "target0:0:0", "0:0:0:0");
-        Directory.CreateDirectory(target);
-        File.WriteAllText(Path.Combine(target, "vendor"), vendor + "\n");
-        File.WriteAllText(Path.Combine(target, "model"), model + "\n");
-        File.WriteAllText(Path.Combine(target, "modalias"), "usb:v058Fp1234d0100\n");
-
-        // From sys/block/<name>, three levels up is the tree root.
-        string relative = "../../../devices/" + usbBus + "/1-1/host0/target0:0:0/0:0:0:0";
-        File.CreateSymbolicLink(Path.Combine(dir, "device"), relative);
-
+        string chain = "pci0000:00/0000:00:14.0/" + usbBus + "/1-1/1-1:1.0/host0/target0:0:0/0:0:0:0";
+        string deviceDir = AddLinked(name, bytes, removable, chain);
+        File.WriteAllText(Path.Combine(deviceDir, "vendor"), vendor + "\n");
+        File.WriteAllText(Path.Combine(deviceDir, "model"), model + "\n");
+        File.WriteAllText(Path.Combine(deviceDir, "modalias"), "usb:v058Fp1234d0100\n");
         if (byId is not null)
         {
             File.CreateSymbolicLink(Path.Combine(_byId, byId), "../../" + name);
         }
     }
 
-    private void AddMmc(string name, long bytes, string removable, string type, string cardName)
+    /// <summary>
+    /// A USB reader with no modalias file. usb is only a directory name in
+    /// <paramref name="chain"/>, so the catalog has to walk the real parents.
+    /// </summary>
+    private void AddReader(string chain, string name, long bytes, string model)
     {
-        string dir = AddPlain(name, bytes, removable, null);
-        Directory.CreateDirectory(Path.Combine(dir, "device"));
-        File.WriteAllText(Path.Combine(dir, "device", "type"), type + "\n");
-        File.WriteAllText(Path.Combine(dir, "device", "name"), cardName + "\n");
+        string deviceDir = AddLinked(name, bytes, "1", chain);
+        File.WriteAllText(Path.Combine(deviceDir, "model"), model + "\n");
+        File.WriteAllText(Path.Combine(deviceDir, "type"), "0\n");
     }
 
-    private string AddPlain(string name, long bytes, string removable, string? model)
+    private void AddMmc(string name, long bytes, string removable, string type, string cardName)
     {
-        string dir = Path.Combine(_block, name);
-        Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "removable"), removable + "\n");
-        File.WriteAllText(Path.Combine(dir, "size"), (bytes / 512).ToString() + "\n");
+        // Built-in slot. The chain has no usb directory. removable is often 0.
+        string chain = "platform/soc/mmc_host/" + name + "/" + name + ":0001";
+        string deviceDir = AddLinked(name, bytes, removable, chain);
+        File.WriteAllText(Path.Combine(deviceDir, "type"), type + "\n");
+        File.WriteAllText(Path.Combine(deviceDir, "name"), cardName + "\n");
+    }
+
+    private void AddPlain(string name, long bytes, string removable, string? model)
+    {
+        // The system disk. No usb directory, and the type is not SD.
+        string chain = "pci0000:00/0000:00:1c.0/nvme/" + name;
+        string deviceDir = AddLinked(name, bytes, removable, chain);
         if (model is not null)
         {
-            Directory.CreateDirectory(Path.Combine(dir, "device"));
-            File.WriteAllText(Path.Combine(dir, "device", "model"), model + "\n");
+            File.WriteAllText(Path.Combine(deviceDir, "model"), model + "\n");
         }
+    }
 
-        return dir;
+    /// <summary>
+    /// sys/block/name -> ../devices/chain/block/name, and device -> ../../../id
+    /// where id is the last directory of the chain. Returns that device directory.
+    /// </summary>
+    private string AddLinked(string name, long bytes, string removable, string chain)
+    {
+        string deviceDir = Path.Combine(_root, "sys", "devices", chain);
+        string real = Path.Combine(deviceDir, "block", name);
+        Directory.CreateDirectory(real);
+        File.WriteAllText(Path.Combine(real, "removable"), removable + "\n");
+        File.WriteAllText(Path.Combine(real, "size"), (bytes / 512).ToString() + "\n");
+
+        string parent = chain.Split('/')[^1];
+        File.CreateSymbolicLink(Path.Combine(real, "device"), "../../../" + parent);
+        File.CreateSymbolicLink(Path.Combine(_block, name), "../devices/" + chain + "/block/" + name);
+        return deviceDir;
     }
 
     private static DiskInfo One(IReadOnlyList<DiskInfo> disks, Func<DiskInfo, bool> match)
