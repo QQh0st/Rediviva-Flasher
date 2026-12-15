@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Copyright (C) 2026 Dan Tappan
+#
+# Host checks and the linux-x64 AppImage. This does not publish linux-arm64
+# and it does not replace the Windows build.
+
+name: Linux
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Test
+        run: dotnet test RedivivaFlasher.slnx -c Release
+
+      - name: Build the AppImage
+        run: packaging/linux/build-appimage.sh
+
+      - name: Upload the AppImage and its hash
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedivivaFlasher-linux-x64
+          path: |
+            dist/*.AppImage
+            dist/*.sha256

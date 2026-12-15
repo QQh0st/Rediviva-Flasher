@@ -122,11 +122,17 @@ def ico_bytes(images):
 
 def main():
     root = Path(__file__).resolve().parents[1]
-    destination = root / "src" / "RedivivaFlasher" / "Assets" / "rediviva.ico"
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    assets = root / "src" / "RedivivaFlasher" / "Assets"
+    assets.mkdir(parents=True, exist_ok=True)
     images = [draw(size) for size in SIZES]
-    destination.write_bytes(ico_bytes(images))
-    print(destination)
+    ico = assets / "rediviva.ico"
+    ico.write_bytes(ico_bytes(images))
+    # The AppImage needs a PNG. This is the same 256px drawing as the .ico,
+    # not a conversion of another project's icon.
+    png = assets / "rediviva.png"
+    png.write_bytes(png_bytes(images[-1]))
+    print(ico)
+    print(png)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ namespace RedivivaFlasher.Core.Disk;
 
 /// <summary>
 /// One physical disk, as the operating system describes it. The Windows
-/// backend fills this in. The safety checks do not care which system did.
+/// and Linux backends fill this in. The safety checks do not care which system did.
 /// </summary>
 public sealed class DiskInfo
 {

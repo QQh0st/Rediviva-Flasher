@@ -13,13 +13,20 @@
     <AssemblyName>RedivivaFlasher</AssemblyName>
     <!-- The wizard is a desktop program. It is not a library someone packages. -->
     <IsPackable>false</IsPackable>
-    <!-- The raw-disk files compile on Windows, and also when this project is
-         built with -r win-x64 from another system so that code can be type-checked. -->
-    <BuildWindowsDisk Condition="$([MSBuild]::IsOSPlatform('Windows')) Or '$(RuntimeIdentifier)' == 'win-x64'">true</BuildWindowsDisk>
+    <!-- Raw-disk files compile for the system being built, and also when this
+         project is built with an explicit -r win-x64 or -r linux-x64 so that
+         code can be type-checked from the other system. A linux-x64 publish
+         does not compile the Windows files, even on a Windows machine. -->
+    <BuildWindowsDisk Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">true</BuildWindowsDisk>
+    <BuildLinuxDisk Condition="'$(RuntimeIdentifier)' == 'linux-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Linux')))">true</BuildLinuxDisk>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(BuildWindowsDisk)' == 'true'">
     <DefineConstants>$(DefineConstants);WINDOWS_DISK</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(BuildLinuxDisk)' == 'true'">
+    <DefineConstants>$(DefineConstants);LINUX_DISK</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -40,14 +47,19 @@
     <AvaloniaResource Include="Assets/rediviva.ico" />
   </ItemGroup>
 
-  <!-- Kept out of the Linux build. Included again, with WMI, when BuildWindowsDisk is set. -->
+  <!-- Each platform's disk files are left out until that build turns them on. -->
   <ItemGroup>
     <Compile Remove="Platform\Windows\**\*.cs" />
+    <Compile Remove="Platform\Linux\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(BuildWindowsDisk)' == 'true'">
     <Compile Include="Platform\Windows\**\*.cs" />
     <PackageReference Include="System.Management" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(BuildLinuxDisk)' == 'true'">
+    <Compile Include="Platform\Linux\**\*.cs" />
   </ItemGroup>
 
 </Project>

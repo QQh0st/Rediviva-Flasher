@@ -14,12 +14,12 @@ public interface IDiskWriteSession : IDisposable
 }
 
 /// <summary>
-/// Lists disks and opens one for a raw write. A Linux backend can implement
-/// the same interface later. This version ships the Windows one.
+/// Lists disks and opens one for a raw read or write. Windows and Linux
+/// each implement it. A build for another system does not.
 /// </summary>
 public interface IDiskBackend
 {
-    /// <summary>False on a build that has no raw-disk implementation. Windows is the one that returns true.</summary>
+    /// <summary>False on a build that has no raw-disk implementation.</summary>
     bool IsSupported { get; }
 
     /// <summary>Removable disks that are not the system disk. Fixed disks are absent.</summary>

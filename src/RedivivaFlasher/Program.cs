@@ -14,6 +14,14 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+#if LINUX_DISK
+        // pkexec starts this same binary again. That process is root and must
+        // not open a window. It only serves one disk session, then exits.
+        if (args.Length > 0 && args[0] == "--disk-helper")
+        {
+            Environment.Exit(Platform.Linux.DiskHelperServer.Run(args));
+        }
+#endif
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

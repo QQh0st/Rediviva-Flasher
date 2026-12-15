@@ -5,5 +5,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RedivivaFlasher.Core.Tests/RedivivaFlasher.Core.Tests.csproj" />
+    <Project Path="tests/RedivivaFlasher.Linux.Tests/RedivivaFlasher.Linux.Tests.csproj" />
   </Folder>
 </Solution>
