@@ -6,9 +6,9 @@ using System.Runtime.Versioning;
 namespace RedivivaFlasher;
 
 /// <summary>
-/// The window asks this before it enables a write. The app manifest already
-/// requests administrator rights on Windows. A build without the Windows disk
-/// code reports that it is not elevated, so the write buttons stay off.
+/// The window asks this before it enables a write. On Windows the manifest
+/// already asks for administrator rights. On Linux the window stays the
+/// normal user; writes are enabled when pkexec can start the disk helper.
 /// </summary>
 public static class Elevation
 {
@@ -18,6 +18,8 @@ public static class Elevation
 #pragma warning disable CA1416
         return IsWindowsAdmin();
 #pragma warning restore CA1416
+#elif LINUX_DISK
+        return Platform.Linux.LinuxElevation.CanWrite();
 #else
         return false;
 #endif

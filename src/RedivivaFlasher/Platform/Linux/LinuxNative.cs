@@ -37,6 +37,41 @@ internal static class LinuxNative
 
     internal static int Errno => Marshal.GetLastWin32Error();
 
+    /// <summary>Effective user id. A pkexec helper is 0. The window is the normal user.</summary>
+    internal static uint CurrentUserId()
+    {
+        return geteuid();
+    }
+
+    /// <summary>
+    /// Makes a directory owner-only (mode 0700). The helper socket lives here.
+    /// Root can still enter it, which is how pkexec connects.
+    /// </summary>
+    internal static void MakePrivate(string path)
+    {
+        if (chmod(path, 0x1C0) != 0)
+        {
+            throw Io("Preparing the helper socket", Errno);
+        }
+    }
+
+    /// <summary>
+    /// uid from SO_PEERCRED. The managed socket API rejects that option, so
+    /// this calls getsockopt. SOL_SOCKET is 1 and SO_PEERCRED is 17 on Linux.
+    /// </summary>
+    internal static uint PeerUserId(int fd)
+    {
+        var buffer = new byte[12];
+        int length = buffer.Length;
+        int rc = getsockopt(fd, 1, 17, buffer, ref length);
+        if (rc != 0 || length < 12)
+        {
+            throw Io("Seeing who connected to the helper", Errno);
+        }
+
+        return System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(4));
+    }
+
     internal static int Open(string path, int flags)
     {
         while (true)
@@ -184,6 +219,15 @@ internal static class LinuxNative
             }
         }
     }
+
+    [DllImport("libc")]
+    private static extern uint geteuid();
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int chmod([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int mode);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int getsockopt(int fd, int level, int optname, byte[] optval, ref int optlen);
 
     [DllImport("libc", SetLastError = true)]
     private static extern int open([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int flags);

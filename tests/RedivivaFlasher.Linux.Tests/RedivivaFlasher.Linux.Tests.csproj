@@ -21,13 +21,10 @@
     <ProjectReference Include="..\..\src\RedivivaFlasher.Core\RedivivaFlasher.Core.csproj" />
   </ItemGroup>
 
-  <!-- The filter and the raw stream are compiled here so the tests do not
-       pull in the Avalonia window. It is the same source the program builds. -->
+  <!-- The Linux disk sources are compiled here so the tests do not pull in
+       the Avalonia window. It is the same source the program builds. -->
   <ItemGroup>
-    <Compile Include="..\..\src\RedivivaFlasher\Platform\Linux\LinuxBlockCatalog.cs" Link="LinuxBlockCatalog.cs" />
-    <Compile Include="..\..\src\RedivivaFlasher\Platform\Linux\LinuxNative.cs" Link="LinuxNative.cs" />
-    <Compile Include="..\..\src\RedivivaFlasher\Platform\Linux\LinuxRawStream.cs" Link="LinuxRawStream.cs" />
-    <Compile Include="..\..\src\RedivivaFlasher\Platform\Linux\LinuxDiskBackend.cs" Link="LinuxDiskBackend.cs" />
+    <Compile Include="..\..\src\RedivivaFlasher\Platform\Linux\*.cs" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

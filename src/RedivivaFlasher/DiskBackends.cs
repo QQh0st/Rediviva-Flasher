@@ -18,7 +18,15 @@ public static class DiskBackends
         return new Platform.Windows.WindowsDiskBackend();
 #pragma warning restore CA1416
 #elif LINUX_DISK
-        return new Platform.Linux.LinuxDiskBackend();
+        // Root (the helper, or someone who started the whole program as root)
+        // opens the device in this process. A normal user gets the backend
+        // that starts a short-lived pkexec helper instead of a root GUI.
+        if (Platform.Linux.LinuxElevation.IsRoot)
+        {
+            return new Platform.Linux.LinuxDiskBackend();
+        }
+
+        return new Platform.Linux.ElevatedLinuxDiskBackend();
 #else
         return new UnsupportedDiskBackend();
 #endif
