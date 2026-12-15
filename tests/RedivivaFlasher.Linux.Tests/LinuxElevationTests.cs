@@ -61,14 +61,14 @@ public class LinuxElevationTests
         Assert.Equal(
             new[]
             {
-                "/tmp/RedivivaFlasher-0.4.0-linux-x64.AppImage",
+                "/tmp/RedivivaFlasher-0.5.0-linux-x64.AppImage",
                 "--appimage-extract-and-run",
                 "--disk-helper",
                 "/tmp/helper.sock"
             },
             LinuxElevation.HelperArguments(
                 "/tmp/.mount/RedivivaFlasher",
-                "/tmp/RedivivaFlasher-0.4.0-linux-x64.AppImage",
+                "/tmp/RedivivaFlasher-0.5.0-linux-x64.AppImage",
                 "/tmp/helper.sock"));
     }
 

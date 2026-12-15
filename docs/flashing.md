@@ -44,7 +44,7 @@ These handhelds shipped with DDR4, and a few have been reported with LPDDR3/DDR3
 
 ## What to download
 
-1. Rediviva Flasher, from <https://github.com/QQh0st/Rediviva-Flasher/releases>. On Windows, download the zip and the `.sha256` file next to it. On Linux, download the AppImage and its `.sha256` file. The [README](../README.md) has the Linux install steps. The program's title line says Version 0.4.
+1. Rediviva Flasher, from <https://github.com/QQh0st/Rediviva-Flasher/releases>. On Windows, download the zip and the `.sha256` file next to it. On Linux, download the AppImage and its `.sha256` file. The [README](../README.md) has the Linux install steps. The program's title line says Version 0.5.
 2. The Rediviva image, from <https://github.com/QQh0st/Rediviva/releases>. The file is named `Rediviva-H700.aarch64-YYYYMMDD-DDR4.img.gz`, with the build date in place of `YYYYMMDD`, plus its `.sha256` file.
 
 There is one image for every handheld. The `-DDR4` name does not mean you need a second file for LPDDR3/DDR3. Do not unpack the `.img.gz`. The flasher reads it as it is.
@@ -270,7 +270,7 @@ Back up everything on the card first: saves, save states, ROMs, BIOS files, and 
 
 ## Technical notes
 
-The window text is Version 0.4. The confirm line is `yeah man, I wanna do it`, and the erase button is labeled with the disk name and size. None of the buttons is the default button, so Enter does not start a write. A repair does not ask for the confirm line. It uses the table and **Apply**.
+The window text is Version 0.5. The confirm line is `yeah man, I wanna do it`, and the erase button is labeled with the disk name and size. None of the buttons is the default button, so Enter does not start a write. A repair does not ask for the confirm line. It uses the table and **Apply**.
 
 **Apply model and panel** runs only after the read-back matches. It writes the bootloader, sets the LPDDR3/DDR3 overlay line to match the memory you picked, and copies the chosen device tree to `dtb.img`. A fresh card does not boot until `dtb.img` exists. The no-power repair changes the bootloader and the overlay line and leaves `dtb.img` alone. The black-screen and wrong-buttons repairs replace `dtb.img` only. Moving a card can change both, and **Not sure** on that path is DDR4. If the card has no bootloader folder, a memory change asks you to choose a bootloader file.
 

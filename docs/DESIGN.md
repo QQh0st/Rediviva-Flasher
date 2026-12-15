@@ -31,7 +31,7 @@ The window opens on the flash wizard. Two tabs sit at the top for the whole sess
 - `Flash a card`
 - `It didn't boot`
 
-**[inferred]** The short line under the title, on every screen. The Windows build says `Version 0.4. Windows. For 640×480 H700 handhelds.` The Linux build says `Version 0.4. Linux. For 640×480 H700 handhelds.`
+**[inferred]** The short line under the title, on every screen. The Windows build says `Version 0.5. Windows. For 640×480 H700 handhelds.` The Linux build says `Version 0.5. Linux. For 640×480 H700 handhelds.`
 
 **[inferred]** If the process cannot write a card, a banner stays visible and the flash and repair buttons stay off. On Windows the banner is `This program needs administrator rights. Windows only allows a raw write to the card from an elevated program.` The app manifest asks for elevation, so a normal double-click should already be elevated. On Linux the window stays the normal user. The banner is `Writing the card needs pkexec from polkit. It was not found, so the write buttons stay off. The window itself does not run as root.` It shows when `pkexec` is not on `PATH`.
 
